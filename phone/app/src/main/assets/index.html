@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline' file:; script-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>BRAVIA Remote</title><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="remote.css"></head>
+<body>
+<main id="setup" hidden>
+ <div class="bar"><div class="logo"><i data-i="brand"></i>BRAVIA Remote</div><button class="plain" data-action="help" aria-label="Help"><i data-i="help"></i></button></div>
+ <div class="drawing"><svg viewBox="0 0 248 136" aria-hidden="true"><g stroke="currentColor" stroke-width="2"><path d="M96 118h54m-27-12v12"/><rect x="32" y="13" width="180" height="93" rx="6" fill="var(--bg-surface)"/><path d="M40 97h164" stroke="var(--border-subtle)"/><circle cx="123" cy="101" r=".6"/><g transform="translate(175 52)"><rect x="0" y="0" width="39" height="74" rx="8" fill="var(--bg-surface)"/><circle cx="19.5" cy="28" r="12" stroke="var(--border-strong)"/><circle cx="19.5" cy="28" r="6" fill="currentColor"/><path d="M10 49h6m6 0h6m-18 7h6m6 0h6M16 68h7"/></g></g><path stroke="var(--accent-brand)" stroke-width="3" d="M99 51q23-19 46 0m-38 8q15-13 30 0m-22 8q7-6 14 0m-7 8h.1" /></svg></div>
+ <h1 id="greeting">Find your TV</h1><p id="intro"></p>
+ <div id="search"><div id="devices" class="stack"></div>
+ <div class="bar"><button class="quiet" data-action="rescan"><i data-i="refresh"></i>Search again</button><button class="quiet" data-action="manual">Enter address</button></div>
+ <div id="manual" hidden><label for="ip">TV address</label><div class="bar"><input id="ip" placeholder="TV IP address" inputmode="decimal" autocomplete="off"><button class="main" data-action="connect">Connect</button></div></div></div>
+ <div id="pairing" hidden><input id="code" placeholder="••••••" aria-label="TV pairing code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><p id="pairError" role="alert"></p><button class="main wide" data-action="submit" id="submit">Pair TV</button><button class="quiet wide" data-action="cancel">Cancel</button></div>
+ <small class="footnote"><i data-i="lock"></i> Your TV is remembered on this phone.</small>
+</main>
+<div id="app" hidden>
+<header class="bar"><button class="device plain" data-action="device"><span class="box"><i data-i="tv"></i></span><span class="copy"><strong id="name">Living Room</strong><small id="connection"></small></span><i data-i="chevron"></i></button><div class="row"><button class="plain" aria-label="Live preview" data-action="preview" id="camera"><i data-i="screen"></i></button><button id="power" class="round" aria-label="Power" data-key="26"><i data-i="power"></i></button></div></header>
+<div id="scroll">
+ <div id="notice" hidden></div>
+ <section id="remote">
+  <div class="player card bar"><span class="box sound" id="mediaIcon"><i data-i="sound"></i></span><div class="copy"><small id="source">Now playing</small><strong id="title">TV audio</strong></div><div class="transport"><button data-key="89" aria-label="Rewind"><i data-i="rewind"></i></button><button data-key="85" aria-label="Play or pause" id="play"><i data-i="play"></i></button><button data-key="90" aria-label="Fast forward"><i data-i="forward"></i></button></div></div>
+  <div class="seg"><button class="selected" data-action="directions"><i data-i="pad"></i>D-pad</button><button data-action="touch"><i data-i="hand"></i>Touchpad</button><button data-action="gyro"><i data-i="gyro"></i>Gyro</button></div>
+  <div class="deck">
+    <div class="rock"><button data-key="24" aria-label="Volume up"><i data-i="plus"></i></button><button id="vol" data-action="volume" aria-label="Adjust volume">VOL</button><button data-key="25" aria-label="Volume down"><i data-i="minus"></i></button></div>
+    <div class="wheel"><button data-key="19" aria-label="Up" class="up"><i data-i="angle"></i></button><button data-key="20" aria-label="Down" class="down"><i data-i="chevron"></i></button><button data-key="21" aria-label="Left" class="left"><i data-i="backAngle"></i></button><button data-key="22" aria-label="Right" class="right"><i data-i="next"></i></button><button class="ok" data-key="23">OK</button></div>
+    <div class="rock"><button data-key="166" aria-label="Channel up"><i data-i="angle"></i></button><button data-action="numbers">CH</button><button data-key="167" aria-label="Channel down"><i data-i="chevron"></i></button></div>
+  </div>
+  <div class="quick grid4" id="quick"></div>
+  <div class="tools grid4" id="tools"></div>
+ </section>
+ <section id="apps" hidden><div class="bar"><h1>TV apps</h1><button data-action="order" class="quiet" id="order">Edit</button></div><input id="filter" type="search" placeholder="Search apps" aria-label="Search apps"><div id="appList"></div></section>
+ <section id="activity" hidden><h1>Activity</h1><div class="seg"><button class="selected" id="today" data-action="today">Today</button><button id="week" data-action="week">Last 7 days</button></div><div id="stats"></div><div class="card" id="timers"></div></section>
+ <section id="settings" hidden><h1>Settings</h1><div id="groups"></div></section>
+</div><nav id="nav" class="grid4"></nav>
+</div>
+<div id="cover" hidden><aside role="dialog" aria-modal="true" aria-labelledby="caption"><div class="bar"><h2 id="caption"></h2><button class="plain" aria-label="Close" data-action="close"><i data-i="close"></i></button></div><div id="content"></div></aside></div>
+<div id="toast" role="status" hidden></div>
+<script src="icons.js"></script><script src="remote.js"></script><script src="features.js"></script></body></html>
+

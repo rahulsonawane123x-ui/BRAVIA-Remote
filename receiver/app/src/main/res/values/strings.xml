@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BRAVIA Link</string>
+    <string name="cursor_guard_name">BRAVIA Link Cursor &amp; Lock</string>
+    <string name="cursor_guard_desc">Moves the phone air-mouse pointer and enforces parental app locks. Does not filter remote keys.</string>
+</resources>

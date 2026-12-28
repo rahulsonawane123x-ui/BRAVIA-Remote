@@ -1,0 +1,239 @@
+'use strict';
+let range='today',editing=false,selected,ordered=[],pictureName='',notices=['wake','locked','timer','limit'];
+const links=[['YouTube','https://www.youtube.com/'],['Netflix','https://www.netflix.com/'],['Prime Video','https://www.primevideo.com/'],['JioHotstar','https://www.hotstar.com/in/'],['Sony LIV','https://www.sonyliv.com/'],['Spotify','https://open.spotify.com/']].map(([name,url])=>({name,url,pkg:url}));
+const missing=()=>'<p>BRAVIA Link brings TV apps, viewing time and wallpaper controls to your phone. Keep your TV awake and check that both devices are on the same Wi-Fi.</p>'+button('link',hub.waiting?'Check approval':'Connect extras','main');
+const when=min=>min>0?(min>=60?Math.floor(min/60)+'h ':'')+(min%60?min%60+'m':''):'Off';
+function refreshPage(){
+ if(!hub.connected)requested.clear();
+ if(screen==='apps')listApps();
+ if(screen==='activity')activity();
+ if(screen==='settings')settings();
+}
+let iconCache={},requested=new Set();
+function appImage(a){
+ const bytes=iconCache[a.pkg];
+ return bytes?'<img alt="" src="data:image/png;base64,'+bytes+'">':esc((a.name||'TV').slice(0,2).toUpperCase());
+}
+function fetchIcons(){
+ if(!hub.connected||!hub.folders)return;
+ const batch=ordered.filter(a=>!requested.has(a.pkg)).slice(0,10).map(a=>a.pkg);
+ if(!batch.length)return;
+ batch.forEach(pkg=>requested.add(pkg));req('icons',{packages:batch});
+}
+
+function listApps(){
+ const fav=pref('favorites',[]),order=pref('order',[]);
+ const apps=hub.connected?hub.apps:links;
+ const rank=a=>order.includes(a.pkg)?order.indexOf(a.pkg):Infinity;
+ ordered=[...apps].sort((a,b)=>rank(a)-rank(b)).filter(a=>a.name.toLowerCase().includes($('filter').value.toLowerCase()));
+ const row=(a,i)=>`<div class="appLine"><button class="plain" data-action="open-${i}"><span class="box">${appImage(a)}</span><span class="copy"><strong>${esc(a.name)}</strong><small>${hub.locks?.includes(a.pkg)?'Locked':tv.app===a.pkg?'Open on TV':''}</small></span></button>${editing?button('up-'+i,'','plain','angle')+button('down-'+i,'','plain','chevron'):button('options-'+i,'','plain','more')}</div>`;
+ const part=flag=>ordered.map((a,i)=>flag===fav.includes(a.pkg)?row(a,i):'').join('');
+ const top=editing?'':part(true),all=editing?ordered.map(row).join(''):part(false);
+ setHTML('appList',(top?group('Favorites',top):'')+(all?group(hub.connected?'Installed on your TV':'Streaming shortcuts',all):'')+(!ordered.length?'<p class="inset">No matching apps.</p>':'')+(!hub.connected?'<div class="stack inset">'+missing()+'</div>':''));
+ $('order').textContent=editing?'Done':'Edit';$('filter').disabled=editing;fetchIcons()
+}
+function setHTML(id,html){const el=$(id);if(el._html!==html){el._html=html;el.innerHTML=html;
+ for(const b of el.querySelectorAll('button[data-action]'))if(!b.textContent)b.setAttribute('aria-label',b.dataset.action.split('-')[0])}}
+$('filter').oninput=listApps;
+function remaining(){return Math.max(0,Math.ceil(Math.max(hub.remaining||0,(tv.timer||0)-Date.now())/60000))}
+function activity(){
+ $('today').classList.toggle('selected',range==='today');$('week').classList.toggle('selected',range==='week');
+ const list=hub[range+'_apps']||[],total=hub[range+'_total'];
+ const rows=list.map(v=>`<div class="stat"><div class="bar"><strong>${esc(v.label)}</strong><small>${esc(v.time)}</small></div><div class="meter"><span style="width:${Math.min(100,Math.max(1,+v.pct))}%"></span></div></div>`).join('');
+ setHTML('stats','<div class="card stack">'+(!hub.connected?missing():!hub.usage?'<p>Allow usage access for BRAVIA Link to see time spent in each app.</p>'+button('permission-usage','Open TV settings','main'):`<div><small>${range==='today'?'Screen time today':'Screen time over 7 days'}</small><div class="total">${esc(total||'…')}</div>${hub.daily_limit&&range==='today'?'<small>Daily limit · '+when(hub.daily_limit)+'</small>':''}${rows||(total?'<p>No usage recorded yet.</p>':'')}</div>`)+'</div>');
+ setHTML('timers',item('timer','timer','Sleep timer',when(remaining()))+item('family','lock','Daily limit',when(hub.daily_limit))+item('alerts','bell','TV alerts'));
+}
+function settings(){
+ setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('away','tv','Control from anywhere',tv.away?'Home helper configured':'Mobile data & remote wake')+item('permissions','check','TV permissions')+item('sony','screen','Sony picture controls'))+
+ group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
+ group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.1</small>');
+}
+const permissionList=()=>[
+ ['guard','Pointer & app locks','Accessibility',hub.guard],
+ ['overlay','Show the pointer','Display over other apps',hub.overlay],
+ ['usage','Viewing activity','Usage access',hub.usage],
+ ['media','Now playing','Notification access',hub.access],
+ ['photos','Import TV photos','Photos and videos',hub.photos]
+].map(([k,t,s,on])=>item('permission-'+k,on?'check':'settings',t,on?'Allowed':s)).join('');
+function refreshSheet(){
+ if(sheet==='permissions'&&$('grants')&&hub.connected)setHTML('grants',permissionList());
+ if(sheet==='sony'&&$('sonyState'))$('sonyState').textContent=hub.sony||'Checking…';
+ if(sheet!=='preview')return;
+ const live=hub.preview==='live',wait=hub.preview==='waiting';
+ $('frame').hidden=!live;$('liveButtons').hidden=!live;$('begin').hidden=live||wait;
+ $('liveState').textContent=live?(hub.blank?'The picture is dark. Protected videos may appear black.':hub.pictureOff?'Live · TV picture off':'Live · Your TV is sharing its screen'):wait?'Approve screen sharing on the TV using its remote.':'Only start when everyone watching agrees. Android asks for permission each time. Protected video may appear black.';
+ $('panelOff').hidden=!hub.panel
+}
+window.picture=bytes=>{if(sheet==='preview'&&$('frame'))$('frame').src='data:image/jpeg;base64,'+bytes};
+function family(){
+ const protect=['com.android.settings','com.android.tv.settings','com.android.systemui','com.gathin.tvhome'];
+ const list=hub.apps.filter(a=>!protect.includes(a.pkg));
+ show('family','Family controls',
+ '<p>A family PIN protects these settings. It’s separate from the one-time TV code.</p>'+
+ (hub.hasPin?'<input type="password" inputmode="numeric" maxlength="4" id="pin" placeholder="Current family PIN" autocomplete="off">':'')+
+ '<input type="password" inputmode="numeric" maxlength="4" id="newPin" autocomplete="off" placeholder="'+(hub.hasPin?'New PIN · optional':'Create a four-digit PIN')+'">'+
+ `<label>Daily limit in minutes · 0 turns it off<input id="limit" type="number" min="0" max="1440" value="${hub.daily_limit}"></label>`+
+ (!hub.usage?button('permission-usage','Enable usage access for limits','quiet'):'')+
+ '<div class="card">'+check('adult','CineJoy 18+ warning',hub.adult_guard)+'</div><h3>Locked apps</h3><small>Entering the PIN on TV unlocks an app for 30 minutes. Movie-specific parental guides are unavailable.</small>'+
+ (!hub.guard?button('permission-guard','Enable BRAVIA Link in Accessibility','quiet'):'')+
+ '<div class="card" id="locks">'+list.map((a,i)=>check('lock'+i,a.name,hub.locks.includes(a.pkg))).join('')+'</div>'+button('saveFamily','Save family controls','main'));
+ $('locks')._apps=list
+}
+function wallpapers(){
+ show('wallpaper','Wallpapers',button('editor','Add a photo','main','plus')+
+ '<div id="photos" class="grid2">'+hub.images.map((_,i)=>`<button data-action="photo-${i}" class="photo" aria-label="Wallpaper ${i+1}"><img id="thumb${i}" class="thumb" alt=""></button>`).join('')+'</div>'+
+ '<div class="card">'+check('enabled','Show on TV home',hub.wp_on)+check('shuffle','Shuffle photos',hub.wp_shuf)+'</div>'+
+ `<label>Change every · minutes (0 for manual)<input id="rotation" type="number" value="${hub.wp_rot}" min="0" max="1440"></label><label>Dim wallpaper · <output id="dimming">${hub.wp_dim}%</output><input id="dim" type="range" min="0" max="75" value="${hub.wp_dim}"></label>`+
+ '<div class="grid2">'+button('nextPhoto','Next photo')+button('savePhoto','Save settings')+'</div>'+button('folder','Import from TV or USB','quiet'));
+ $('dim').oninput=e=>$('dimming').textContent=e.target.value+'%';
+ hub.images.forEach((name,i)=>req('thumb',{arg:name,ref:String(i)}))
+}
+function features(id,el){
+ const [kind,val]=id.split('-'),i=+val;
+ if(['family','preview','sony','wallpaper','permissions','editor','folder'].includes(id)&&!hub.connected)return show('unavailable','Connect BRAVIA Link',missing());
+ if(['open','options','up','down'].includes(kind)){
+  const a=ordered[i];if(!a)return;
+  if(kind==='open'){if(a.url)R.launch(a.url);else cmd('launch',a.pkg);return page('remote')}
+  if(kind==='options'){
+   selected=a;return show(id,a.name,button('star',pref('favorites',[]).includes(a.pkg)?'Remove from favorites':'Add to favorites','','star')+
+   (a.url?'':button('details','App info on TV')+button('family','Manage app locks')))
+  }
+  const j=i+(kind==='up'?-1:1);if(j<0||j>=ordered.length)return;
+  [ordered[i],ordered[j]]=[ordered[j],ordered[i]];save('order',ordered.map(x=>x.pkg));return listApps()
+ }
+ if(kind==='permission'){req('settings',{action:val});return toast('Choose BRAVIA Link on the TV.')}
+ if(kind==='photo'){
+  pictureName=hub.images[i];const src=$('thumb'+i).getAttribute('src');
+  return show(id,'Saved wallpaper',(src?'<img class="thumb" src="'+src+'" alt="Saved wallpaper">':'')+button('applyPhoto','Use on TV','main')+button('deletePhoto','Remove wallpaper','danger'))
+ }
+ if(kind==='timerSet'){
+  if(hub.connected){if(tv.timer)R.sleep(0);req('timer',{minutes:i})}
+  else R.sleep(i);return hide()
+ }
+ switch(id){
+ case 'center':return cmd('center');
+ case 'click':return cmd('tap');
+ case 'order':editing=!editing;$('filter').value='';return listApps();
+ case 'star':{let fav=pref('favorites',[]);save('favorites',fav.includes(selected.pkg)?fav.filter(k=>k!==selected.pkg):[...fav,selected.pkg]);hide();return listApps()}
+ case 'details':cmd('app_options',selected.pkg);return hide();
+ case 'week':case 'today':range=id;return activity();
+ case 'away':
+  show(id,'Control from anywhere','<p>Keep the home PC awake with the helper running. Connect this phone to your private home network over Wi-Fi or mobile data.</p>'+
+   (tv.away?'<div class="card inset"><strong>Home helper configured</strong><p>When the TV is offline, tap Power to send a wake request. Network standby must be enabled on the TV.</p></div>'+button('wakeTV','Wake TV','','power'):'')+
+   '<label>Private setup code<input id="routeCode" type="password" autocomplete="off" placeholder="Paste the code from your PC"></label>'+
+   button('checkHome',tv.away?'Replace helper':'Connect home helper','main')+
+   '<small>Set this up once. Pairing stays saved when you leave home. Never share the setup code or open TV ports on your router.</small>'+
+   (tv.away?button('removeHome','Remove remote access','danger'):''));
+  window.routeSaved=()=>{if(sheet==='away')hide()};return;
+ case 'pauseLink':hide();return R.disconnect(tv.phase!=='paused');
+ case 'checkHome':if(!$('routeCode').value.trim())return toast('Paste your helper code first.');R.route($('routeCode').value);return;
+ case 'removeHome':hide();return R.route('');
+ case 'wakeTV':if(tv.phase==='paused')return toast('Resume the connection first.');return R.wake();
+
+ case 'device':return show(id,'Your TV',`<div class="row"><span class="box">${icon('tv')}</span><div><strong>${esc(tv.name)}</strong><small>${hub.connected?'Google TV and BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting automatically'}</small></div></div><p>Your pairing stays saved when the network changes. Set up Control from anywhere for mobile data.</p><label>Room name<input maxlength="32" id="nickname" value="${esc(pref('nickname','')||tv.name)}"></label>`+
+ button('rename','Save name','main')+(!hub.connected&&ready()?button('link','Connect BRAVIA Link'):'')+button('away','Control from anywhere')+button('pauseLink',tv.phase==='paused'?'Resume connection':'Pause connection')+button('rescan','Reconnect')+button('resetPair','Pair again with a new code')+button('forget','Forget TV','danger'));
+ case 'rename':save('nickname',$('nickname').value.trim());hide();return render();
+ case 'resetPair':return show(id,'Pair again?','<p>Your current key will be replaced after you enter the new code on this TV.</p>'+button('newCode','Show new code','main'));
+ case 'newCode':return start('');
+ case 'forget':return show(id,'Forget this TV?','<p>Automatic reconnection will stop. You’ll need to pair again to use this TV. Your TV settings and photos will stay in place.</p>'+button('forgetNow','Forget TV','danger')+button('close','Cancel'));
+ case 'forgetNow':if(hub.connected)req('unlink');else R.forget();return;
+ case 'timer':return show(id,'Sleep timer','<p>'+(remaining()?'Time left · '+when(remaining())+'. ':'')+(hub.connected?'Your TV runs the timer even after you leave.':'Keep this phone on Wi-Fi. Android may delay the timer.')+'</p><div class="grid3">'+[15,30,45,60,90,120].map(m=>button('timerSet-'+m,m+' min')).join('')+'</div>'+button('timerSet-0','Cancel timer','quiet')+keyBtn(223,'Turn TV off now'));
+ case 'feel':
+ show(id,'Appearance & controls','<div class="card">'+check('dark','Dark mode',pref('dark'))+check('vibration','Button vibration',pref('vibration',true))+'</div><label>Pointer speed<input type="range" id="speed" min=".35" max="2.5" step=".05" value="'+pref('speed',1)+'"></label><small>Applies to the touchpad and gyroscope.</small>');
+ $('dark').onchange=e=>{save('dark',e.target.checked);theme(e.target.checked);settings()};
+ $('vibration').onchange=e=>save('vibration',e.target.checked);$('speed').oninput=e=>save('speed',+e.target.value);return;
+ case 'alerts':return show(id,'TV notifications','<p>Alerts arrive on this phone. Background checks run about every 15 minutes on Wi-Fi and can be delayed by Android.</p><div class="card">'+notices.map((n,i)=>check(n,['TV wakes up','Locked app opens','Sleep timer ends','Daily limit reached'][i],pref('notices',[])[i])).join('')+'</div>'+button('saveAlerts','Save notifications','main')+button('testAlert','Send test notification','quiet'));
+ case 'saveAlerts':{const v=notices.map(n=>$(n).checked);save('notices',v);R.notices(...v);return hide()}
+ case 'testAlert':return R.test();
+ case 'permissions':show(id,'TV permissions','<p>Choose what you need. Android asks you to approve each permission on the TV.</p><div class="card" id="grants"></div>');return refreshSheet();
+ case 'sony':show(id,'Sony picture controls','<p>Optional for Picture Off during preview. If you use Sony IP control, enter the pre-shared key set on the TV. This does not change pairing.</p><small id="sonyState">'+esc(hub.sony)+'</small><input type="password" id="psk" maxlength="128" placeholder="Sony pre-shared key" autocomplete="off">'+button('sonySave','Save and check','main')+button('sonyForget','Forget Sony key','danger')+(hub.channelKeys?check('sonyNumbers','Use Sony channel keys',pref('sonyNumbers')):''));if($('sonyNumbers'))$('sonyNumbers').onchange=e=>save('sonyNumbers',e.target.checked);return;
+ case 'sonySave':case 'sonyForget':if(id==='sonySave'&&!$('psk').value)return toast('Enter your Sony key');req('sony',{arg:id==='sonySave'?$('psk').value:''});$('psk').value='';return;
+ case 'family':return family();
+ case 'saveFamily':{
+ const list=$('locks')._apps,locks=[...hub.locks.filter(pkg=>!list.some(a=>a.pkg===pkg)),...list.filter((a,i)=>$('lock'+i).checked).map(a=>a.pkg)];
+ let newPin=$('newPin').value,pin=$('pin')?.value||'';
+ if((hub.hasPin&&!/^\d{4}$/.test(pin))||((newPin||!hub.hasPin)&&!/^\d{4}$/.test(newPin)))return toast('Use a four-digit PIN.');
+ if(!$('limit').value||!$('limit').checkValidity())return toast('Enter 0 to 1440 minutes');
+ return req('family',{newPin,pin,locks,adult:$('adult').checked,limit:+$('limit').value})}
+ case 'wallpaper':return wallpapers();
+ case 'editor':return editor();
+ case 'savePhoto':if(!$('rotation').value||!$('rotation').checkValidity())return toast('Enter 0 to 1440 minutes');return req('wallpaper',{action:'save',dim:+$('dim').value,rotation:+$('rotation').value,shuffle:$('shuffle').checked,on:$('enabled').checked});
+ case 'nextPhoto':return req('wallpaper',{action:'next'});
+ case 'applyPhoto':return req('wallpaper',{action:'pick',arg:pictureName});
+ case 'deletePhoto':return show(id,'Remove this wallpaper?', '<p>This removes the saved copy on the TV. The original photo stays on your phone.</p>'+button('confirmDelete','Remove','danger')+button('close','Cancel'));
+ case 'confirmDelete':return req('wallpaper',{action:'remove',arg:pictureName});
+ case 'folder':show(id,'Import from TV or USB','<p>Add up to 24 photos from a shared folder on your TV or a connected USB drive.</p>'+(!hub.photos?button('permission-photos','Allow TV photos','quiet'):'')+'<label>Choose a folder<select id="presets"><option value="">Saved folder</option>'+(hub.folders||['Pictures/TVWallpapers','Pictures','DCIM','Download'].map(label=>({label,path:'/storage/emulated/0/'+label}))).map(item=>'<option value="'+esc(item.path)+'">'+esc(item.label)+'</option>').join('')+'</select></label><label>Folder on TV<input id="path" value="'+esc(hub.folder)+'"></label>'+button('import','Import photos','main'));$('presets').onchange=e=>$('path').value=e.target.value||hub.folder;return;
+ case 'import':el.disabled=true;el.textContent='Importing…';return req('wallpaper',{action:'import',arg:$('path').value.trim()});
+ case 'preview':
+ show(id,'Live preview','<img id="frame" hidden alt="TV preview"><p id="liveState"></p><div id="begin">'+button('beginLive','Start preview','main wide')+'</div><div class="stack" hidden id="liveButtons"><div class="grid3">'+keyBtn(4,'Back')+keyBtn(85,'Play / pause')+keyBtn(3,'Home')+'</div><div class="grid2">'+button('dimLive','Dim TV')+button('restore','Restore picture')+'</div><div id="panelOff">'+button('offLive','Picture off','wide')+'</div>'+button('close','Stop sharing','danger')+'</div>');
+ closeAction=()=>{if(hub.connected)req('preview',{action:'stop'})};return refreshSheet();
+ case 'beginLive':case 'dimLive':case 'restore':case 'offLive':return req('preview',{action:({beginLive:'start',dimLive:'dim',restore:'restore',offLive:'off'})[id]})
+ }
+}
+window.response=r=>{
+ if(r.error){
+  if($('apply'))$('apply').disabled=false;
+  const b=document.querySelector('[data-action=import]');if(b){b.disabled=false;b.textContent='Import photos'}
+  return toast(r.error)
+ }
+ if(r.op==='icons'){Object.assign(iconCache,r.icons);if(screen==='apps')listApps();return}
+ if(r.op==='thumb'){const t=$('thumb'+Number(r.ref));if(t&&r.thumb)t.src='data:image/jpeg;base64,'+r.thumb;return}
+ if(r.op==='preview'){hub.preview=r.preview;refreshSheet();return}
+ if(r.op==='settings'||r.op==='sony')return;
+ if(r.op==='timer')return toast('Sleep timer updated');
+ if(['family','upload','wallpaper'].includes(r.op)){
+  hide();toast(r.imported?r.imported+' photos added':r.op==='family'?'Family controls saved':r.op==='upload'?'Wallpaper sent to TV':'Wallpapers updated')
+ }
+};
+function editor(){
+ show('editor','New wallpaper','<canvas id="canvas" width="1920" height="1080"></canvas><input hidden type="file" accept="image/*" id="photo">'+button('choose','Choose a photo','','photo')+'<div class="seg">'+button('fill','Fill','selected')+button('fit','Fit + glass')+button('rotate','Rotate')+button('reset','Reset')+'</div><small>Drag the photo to position it. Saves at 1920 × 1080.</small><label>Zoom<input id="zoom" type="range" min="1" max="4" step=".01" value="1"></label><label>Glass blur<input id="blur" type="range" min="0" max="100" value="30"></label><button id="apply" class="main" disabled>Apply to TV</button>');
+ for(const k of ['fill','fit','rotate','reset'])document.querySelector('[data-action='+k+']').id=k;
+ document.querySelector('[data-action=choose]').onclick=()=>$('photo').click();
+ const message=toast;
+
+const canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+let photo=null,angle=0,x=0,y=0,fit=false,pan,drawId;
+function paint(){
+ ctx.fillStyle='#101b29';ctx.fillRect(0,0,1920,1080);
+ if(!photo){ctx.fillStyle='#b7cadf';ctx.font='68px system-ui';ctx.textAlign='center';ctx.fillText('16 : 9',960,560);return;}
+ const w=angle%2?photo.height:photo.width,h=angle%2?photo.width:photo.height;
+ const cover=Math.max(1920/w,1080/h),scale=(fit?Math.min(1920/w,1080/h):cover)*+$('zoom').value;
+ function layer(z,a,b,blur){
+  ctx.save();ctx.translate(960+a,540+b);ctx.rotate(angle*Math.PI/2);
+  if(blur)ctx.filter='blur('+blur+'px)';
+  ctx.drawImage(photo,-photo.width*z/2,-photo.height*z/2,photo.width*z,photo.height*z);
+  ctx.restore();
+ }
+ if(fit){layer(cover*1.23,0,0,+$('blur').value);ctx.fillStyle='#09132b55';ctx.fillRect(0,0,1920,1080);}
+ const mx=Math.abs(w*scale-1920)/2,my=Math.abs(h*scale-1080)/2;
+ x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));layer(scale,x,y,0);
+}
+function repaint(){cancelAnimationFrame(drawId);drawId=requestAnimationFrame(paint);}
+function mode(flag){fit=flag;x=y=0;$('fill').classList.toggle('selected',!fit);$('fit').classList.toggle('selected',fit);repaint();}
+$('photo').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const next=await createImageBitmap(file,{imageOrientation:'from-image'});
+  if(!$('canvas')||$('canvas')!==canvas){next.close();return}if(photo)photo.close();photo=next;$('reset').onclick();$('apply').disabled=false;
+ }catch(err){message('Choose a supported photo');}
+ e.target.value='';
+};
+$('reset').onclick=()=>{angle=0;$('zoom').value=1;$('blur').value=30;mode(false);};
+$('fill').onclick=()=>mode(false);$('fit').onclick=()=>mode(true);
+$('rotate').onclick=()=>{angle=(angle+1)%4;mode(fit);};
+$('zoom').oninput=$('blur').oninput=repaint;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pan={x:e.clientX,y:e.clientY};};
+canvas.onpointermove=e=>{
+ if(!pan)return;const k=1920/canvas.clientWidth;x+=(e.clientX-pan.x)*k;y+=(e.clientY-pan.y)*k;
+ pan={x:e.clientX,y:e.clientY};repaint();
+};
+canvas.onlostpointercapture=()=>pan=null;
+$('apply').onclick=()=>{
+ if(!photo||!hub.connected)return message('Select a photo and connect to the TV');
+ paint();message('Sending wallpaper…');$('apply').disabled=true;
+ R.upload(canvas.toDataURL('image/jpeg',.92).split(',')[1]);
+};
+paint();closeAction=()=>{cancelAnimationFrame(drawId);if(photo)photo.close()};
+}
+
+

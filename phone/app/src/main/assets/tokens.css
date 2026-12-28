@@ -1,0 +1,58 @@
+:root {
+  /* Backgrounds & Surfaces */
+  --bg-canvas: #FAFAFA;       /* App background */
+  --bg-surface: #FFFFFF;      /* Cards, modals, primary panels */
+  --bg-subtle: #F4F4F5;       /* Hover states, secondary containers, inputs */
+  --bg-muted: #E4E4E7;        /* Active/pressed states, dividers */
+
+  /* Borders */
+  --border-subtle: #E4E4E7;   /* Default hairlines, card borders */
+  --border-strong: #D4D4D8;   /* Focused inputs, emphasized dividers */
+
+  /* Typography */
+  --text-primary: #09090B;    /* Headings, primary body */
+  --text-secondary: #52525B;  /* Descriptions, metadata */
+  --text-muted: #A1A1AA;      /* Placeholders, disabled text */
+  --text-inverse: #FFFFFF;    /* Text on dark/brand buttons */
+
+  /* Brand & Accent */
+  --accent-primary: #18181B;  /* Primary CTA background */
+  --accent-hover: #27272A;    /* Primary CTA hover */
+  --accent-brand: #2563EB;    /* Links, active indicators, focus rings */
+  --accent-brand-soft: #EFF6FF;
+
+  /* Semantic Status */
+  --status-success: #16A34A;
+  --status-success-bg: #F0FDF4;
+  --status-warning: #D97706;
+  --status-warning-bg: #FFFBEB;
+  --status-danger: #DC2626;
+  --status-danger-bg: #FEF2F2;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #09090B;
+  --bg-surface: #111113;
+  --bg-subtle: #18181B;
+  --bg-muted: #27272A;
+
+  --border-subtle: #27272A;
+  --border-strong: #3F3F46;
+
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --text-inverse: #09090B;
+
+  --accent-primary: #FAFAFA;
+  --accent-hover: #E4E4E7;
+  --accent-brand: #3B82F6;
+  --accent-brand-soft: rgba(59, 130, 246, 0.15);
+
+  --status-success: #22C55E;
+  --status-success-bg: rgba(34, 197, 94, 0.12);
+  --status-warning: #F59E0B;
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+  --status-danger: #EF4444;
+  --status-danger-bg: rgba(239, 68, 68, 0.12);
+}
