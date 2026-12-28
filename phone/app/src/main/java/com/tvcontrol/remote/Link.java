@@ -121,9 +121,10 @@ final class Link {
             if(status){
                 connected=reply.optBoolean("connected");
                 String direct=reply.optString("direct");
-                if(connected&&!direct.isEmpty()&&direct.matches("[23][a-fA-F0-9:]+")&&
+                if(connected&&!direct.isEmpty()&&!HomeRoute.code(prefs).equals("IP6:"+direct)&&direct.matches("[23][a-fA-F0-9:]+")&&
                     (!prefs.contains("homeRoute")||HomeRoute.code(prefs).startsWith("IP6:"))){
                     prefs.edit().putString("homeRoute","IP6:"+direct).apply();
+                    a.runOnUiThread(a::refreshRoute);
                 }
                 if(reply.optBoolean("approval")&&!c.check.equals(reply.optString("check")))throw new IOException();
                 if((connected||reply.optBoolean("approval"))&&!prefs.contains("asked")){

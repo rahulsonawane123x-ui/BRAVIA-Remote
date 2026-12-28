@@ -45,7 +45,7 @@ function activity(){
  setHTML('timers',item('timer','timer','Sleep timer',when(remaining()))+item('family','lock','Daily limit',when(hub.daily_limit))+item('alerts','bell','TV alerts'));
 }
 function settings(){
- setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('installer','tv','Install or update receiver',hub.linkVersion?'BRAVIA Link '+hub.linkVersion:'From this phone')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.away?'Remote access configured':'Mobile data & remote wake')+item('permissions','check','TV permissions')+item('sony','screen','Sony picture controls'))+
+ setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('installer','tv','Install or update receiver',hub.linkVersion?'BRAVIA Link '+hub.linkVersion:'From this phone')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic · Wi-Fi and mobile data':'Use home Wi-Fi to enable')+item('permissions','check','TV permissions')+(hub.panel||hub.channelKeys?item('sony','screen','Sony picture controls','Connected automatically'):''))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
  group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.1</small>');
 }
@@ -152,16 +152,15 @@ function features(id,el){
  case 'details':cmd('app_options',selected.pkg);return hide();
  case 'week':case 'today':range=id;return activity();
  case 'away':
-  show(id,'Control from anywhere','<p>Direct access tries the saved TV address over IPv6. Your router and mobile network must allow it. If blocked, set up a private relay on home Wi-Fi. Both modes require an online TV.</p>'+
-   (tv.away?'<div class="card inset"><strong>'+(tv.direct?'Direct IPv6 saved · reachability unverified':'Remote access configured')+'</strong><p>When the TV is offline, tap Power to send a wake request. Network standby must be enabled on the TV.</p></div>'+button('wakeTV','Wake TV','','power'):'')+
-   '<label>Private setup code<input id="routeCode" type="password" autocomplete="off" placeholder="BR2 relay or BR1 helper code"></label>'+
-   (hub.direct&&!tv.direct?button('directTV','Use direct connection','quiet'):'')+button('checkHome',tv.away?'Replace connection':'Connect relay','main')+
-   '<small>Set this up once. Pairing stays saved when you leave home. Never share the setup code or open TV ports on your router.</small>'+
-   (tv.away?button('removeHome','Remove remote access','danger'):''));
+  show(id,'Control from anywhere',
+   '<div class="card inset"><strong>'+(tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic connection':'Home Wi-Fi only')+'</strong><p>'+(tv.away?'Your saved phone connects to the TV over Wi-Fi or mobile data. Keep the TV online. If your home address changes, open this app at home to refresh it.':'Connect BRAVIA Link at home to save a direct route. No extra code is needed.')+'</p></div>'+
+   (tv.direct?button('testMobile','Test mobile data','main wide')+'<small id="mobileResult" aria-live="polite">Uses a small amount of cellular data. Wi-Fi stays connected.</small>':'')+
+   (hub.direct&&!tv.direct&&!tv.away?button('directTV','Enable mobile access','main'):'')+
+   (tv.away?button('wakeTV','Wake TV','','power')+button('removeHome','Turn off remote access','quiet'):''));
   window.routeSaved=()=>{if(sheet==='away')hide()};return;
  case 'pauseLink':hide();return R.disconnect(tv.phase!=='paused');
+ case 'testMobile':el.disabled=true;$('mobileResult').textContent='Testing the paired TV over mobile data…';R.testMobile();return;
  case 'directTV':if(hub.direct)return R.route('IP6:'+hub.direct);return;
- case 'checkHome':if(!$('routeCode').value.trim())return toast('Paste your setup code first.');R.route($('routeCode').value);return;
  case 'removeHome':hide();return R.route('');
  case 'wakeTV':if(tv.phase==='paused')return toast('Resume the connection first.');return R.wake();
 
@@ -181,8 +180,7 @@ function features(id,el){
  case 'saveAlerts':{const v=notices.map(n=>$(n).checked);save('notices',v);R.notices(...v);return hide()}
  case 'testAlert':return R.test();
  case 'permissions':show(id,'TV permissions','<p>Only missing permissions need approval. Android asks separately for each new screen sharing session. Phone alerts are optional under TV notifications.</p><div class="card" id="grants"></div>');return refreshSheet();
- case 'sony':show(id,'Sony picture controls','<p>Optional for Picture Off during preview. If you use Sony IP control, enter the pre-shared key set on the TV. This does not change pairing.</p><small id="sonyState">'+esc(hub.sony)+'</small><input type="password" id="psk" maxlength="128" placeholder="Sony pre-shared key" autocomplete="off">'+button('sonySave','Save and check','main')+button('sonyForget','Forget Sony key','danger')+(hub.channelKeys?check('sonyNumbers','Use Sony channel keys',pref('sonyNumbers')):''));if($('sonyNumbers'))$('sonyNumbers').onchange=e=>save('sonyNumbers',e.target.checked);return;
- case 'sonySave':case 'sonyForget':if(id==='sonySave'&&!$('psk').value)return toast('Enter your Sony key');req('sony',{arg:id==='sonySave'?$('psk').value:''});$('psk').value='';return;
+ case 'sony':show(id,'Sony picture controls','<p>Supported controls connect through the paired TV.</p>'+(hub.channelKeys?check('sonyNumbers','Use Sony channel keys',pref('sonyNumbers')):''));if($('sonyNumbers'))$('sonyNumbers').onchange=e=>save('sonyNumbers',e.target.checked);return;
  case 'family':return family();
  case 'saveFamily':{
  const list=$('locks')._apps,locks=[...hub.locks.filter(pkg=>!list.some(a=>a.pkg===pkg)),...list.filter((a,i)=>$('lock'+i).checked).map(a=>a.pkg)];

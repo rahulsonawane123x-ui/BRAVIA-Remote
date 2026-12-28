@@ -11,6 +11,7 @@ public final class MainActivity extends Activity {
     private TvRemote tv;
     private Tilt tilt;
     Link link;
+    MobileCheck mobileCheck;
     private ReceiverInstaller installer;
     final Transfer transfer=new Transfer(this);
     private final SceneGuide scenes=new SceneGuide(this);
@@ -51,9 +52,15 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new Controls(),"Remote");
         web.loadUrl("file:///android_asset/index.html");setContentView(web);
     }
+    void refreshRoute(){if(web!=null)tv.render();}
     void update(String json){if(web!=null)web.evaluateJavascript("window.receive&&window.receive("+json+")",null);}
     void notifyUser(String text){if(web!=null)web.evaluateJavascript("window.toast&&window.toast("+JSONObject.quote(text)+")",null);}
     public final class Controls {
+        @JavascriptInterface public void testMobile(){ui(()->{
+            if(mobileCheck!=null)return;
+            mobileCheck=new MobileCheck(MainActivity.this);
+            mobileCheck.start();
+        });}
         @JavascriptInterface public void receiver(String action){ui(()->{
             switch(action){
                 case "host":installer.start();break;
@@ -141,6 +148,6 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();tv.resume();}
     @Override protected void onPause(){tilt.hold(false);link.stop();tv.pause();super.onPause();}
     @Override protected void onDestroy(){
-        installer.stop();transfer.cancel();link.destroy();tv.destroy();web.removeJavascriptInterface("Remote");web.destroy();web=null;super.onDestroy();
+        if(mobileCheck!=null)mobileCheck.finish(null);installer.stop();transfer.cancel();link.destroy();tv.destroy();web.removeJavascriptInterface("Remote");web.destroy();web=null;super.onDestroy();
     }
 }

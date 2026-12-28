@@ -46,19 +46,34 @@ final class HomeRoute {
         if(port!=6466&&port!=8765)throw new IOException();
         if(port==8765&&p.getString("receiver","").isEmpty())throw new IOException("Approve Link at home first");
         if(code(p).startsWith("IP6:")){
-            Identity link=new Identity(p.getString("alias",""),p.getString("receiver",""),false);
-            SSLSocket s=link.open(InetAddress.getByName(code(p).substring(4)),8765,timeout);
-            if(port==8765)return s;
-            try{
-                DataOutputStream out=new DataOutputStream(s.getOutputStream());
-                byte[] request="{\"op\":\"google\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);out.writeInt(request.length);out.write(request);
-                out.flush();
-                if(s.getInputStream().read()!=1)throw new IOException();
-                return id.layer(s,host,6466,timeout);
-            }catch(Exception e){s.close();throw e;}
+            return direct(p,id,host,port,timeout,null);
         }
         Socket raw=tunnel(code(p),port==6466?1:2);
         try{return id.layer(raw,host,port,timeout);}
         catch(Exception e){raw.close();throw e;}
+    }
+    static SSLSocket direct(SharedPreferences p,Identity id,String host,int port,int timeout,Socket raw)throws Exception{
+        Identity link=new Identity(p.getString("alias",""),p.getString("receiver",""),false);
+        if(raw==null){
+            raw=new Socket();
+            try{raw.connect(new InetSocketAddress(InetAddress.getByName(code(p).substring(4)),8765),11000);}
+            catch(Exception e){raw.close();throw e;}
+        }
+        SSLSocket s;
+        try{raw.setTcpNoDelay(true);s=link.layer(raw,host,8765,Math.max(20000,timeout));}
+        catch(Exception e){raw.close();throw e;}
+        if(port==8765)return s;
+        return google(s,id,host,timeout);
+    }
+    static SSLSocket google(SSLSocket s,Identity id,String host,int timeout)throws Exception{
+        try{
+            DataOutputStream out=new DataOutputStream(s.getOutputStream());
+            byte[] request="{\"op\":\"google\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);out.writeInt(request.length);out.write(request);
+            out.flush();
+            if(s.getInputStream().read()!=1)throw new IOException("Link did not confirm Google TV");
+            Socket tunnel=TunnelSocket.bridge(s);
+            try{return id.layer(tunnel,host,6466,timeout);}
+            catch(Exception failure){tunnel.close();throw failure;}
+        }catch(Exception e){s.close();throw e;}
     }
 }

@@ -420,17 +420,39 @@ public class HubService extends Service {
         try { return Integer.parseInt(s); } catch (Throwable ignored) { return fallback; }
     }
 
-    // --- UDP Remote receiver: "<code>|move|dx|dy", "<code>|<cmd>", or "<code>|<cmd>|<arg>" ---
+    // Direct remote access is restricted to the existing paired public key.
     private static boolean publicAddress(InetAddress address){
         return address instanceof java.net.Inet6Address && (address.getAddress()[0]&224)==32;
     }
     private String directAddress(){
         android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
         android.net.LinkProperties props=cm.getLinkProperties(cm.getActiveNetwork());
-        if(props!=null)for(android.net.LinkAddress link:props.getLinkAddresses()){
-            if(publicAddress(link.getAddress())&&(link.getFlags()&0x61)==0)return link.getAddress().getHostAddress();
+        if(props==null)return "";
+        String candidate="";
+        for(android.net.LinkAddress link:props.getLinkAddresses()){
+            if(!publicAddress(link.getAddress()))continue;
+            String ip=link.getAddress().getHostAddress().split("%",2)[0];
+            int flags=link.getFlags();
+            if((flags&0x61)==0)return ip;
+            if((flags&0x41)==0)candidate=ip;
         }
-        return "";
+        // Some TV builds report expired leases even for addresses still assigned
+        // by the kernel. Only return a fallback actually bound to the active LAN.
+        try{
+            String name=props.getInterfaceName();
+            NetworkInterface nic=name==null?null:NetworkInterface.getByName(name);
+            if(nic==null||!nic.isUp())return "";
+            java.util.Enumeration<InetAddress> ips=nic.getInetAddresses();
+            String fallback="";
+            while(ips.hasMoreElements()){
+                InetAddress ip=ips.nextElement();
+                if(!publicAddress(ip))continue;
+                String value=ip.getHostAddress().split("%",2)[0];
+                if(candidate.equals(value))return value;
+                fallback=value;
+            }
+            return fallback;
+        }catch(java.net.SocketException|SecurityException ignored){return "";}
     }
     private void listen(){
         while(running){
@@ -452,7 +474,9 @@ public class HubService extends Service {
 
     private void serve(SSLSocket socket){
         try(SSLSocket s=socket){
-            s.setSoTimeout(6000);s.setTcpNoDelay(true);s.startHandshake();
+            boolean outside=publicAddress(s.getInetAddress());
+            s.setSoTimeout(outside?23000:6000);s.setTcpNoDelay(true);s.startHandshake();
+            if(outside)android.util.Log.i("BraviaLink","Remote TLS connected");
             String key=ReceiverKeys.peer(s);
             if(publicAddress(s.getInetAddress())&&!Approval.valid(this,key))return;
             DataInputStream in=new DataInputStream(s.getInputStream());
@@ -485,6 +509,7 @@ public class HubService extends Service {
                     try(Socket google=new Socket("127.0.0.1",6466)){
                         s.setSoTimeout(180000);google.setSoTimeout(180000);
                         out.writeByte(1);out.flush();
+                        if(outside)android.util.Log.i("BraviaLink","Google TV channel ready");
                         new Thread(()->Relay.copy(google,s),"Remote return").start();
                         Relay.copy(s,google);return;
                     }

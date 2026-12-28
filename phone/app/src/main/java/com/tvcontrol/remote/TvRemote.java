@@ -32,6 +32,22 @@ final class TvRemote {
     private volatile String phase="search";
     private volatile int ime,field;
     private boolean visible,started;
+    private final android.net.ConnectivityManager network;
+    private final android.net.ConnectivityManager.NetworkCallback networkChanges=new android.net.ConnectivityManager.NetworkCallback(){
+        private android.net.Network previous;
+        @Override public void onAvailable(android.net.Network current){
+            boolean switched=previous!=null&&!previous.equals(current);
+            previous=current;
+            if(switched)main.post(()->{
+                if(!visible||!saved()||paused()||phase.equals("pair")||phase.equals("code"))return;
+                main.removeCallbacks(retry);misses=0;reconnect();
+            });
+        }
+    };
+    private boolean onCellular(){
+        android.net.NetworkCapabilities caps=network.getNetworkCapabilities(network.getActiveNetwork());
+        return caps!=null&&caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR);
+    }
     private int misses;
     private String name="",chosen="",problem="",app="";
     private int volume=-1;
@@ -41,6 +57,8 @@ final class TvRemote {
 
     TvRemote(MainActivity activity){
         this.activity=activity;
+        network=activity.getSystemService(android.net.ConnectivityManager.class);
+        network.registerDefaultNetworkCallback(networkChanges);
         prefs=activity.getSharedPreferences("native_google_tv",Context.MODE_PRIVATE);
         discovery=new Discovery(activity,this::found,false);
         linkDiscovery=new Discovery(activity,(label,ip)->{if(!nearby.containsKey(ip.getHostAddress()))found(label,ip);},true);
@@ -112,7 +130,7 @@ final class TvRemote {
     }
     private void browse(){
         main.removeCallbacks(cycle);discovery.stop();linkDiscovery.stop();
-        if(!visible || paused() || phase.equals("ready") || phase.equals("code") || phase.equals("pair"))return;
+        if(!visible || (saved()&&onCellular()) || paused() || phase.equals("ready") || phase.equals("code") || phase.equals("pair"))return;
         discovery.start();linkDiscovery.start();main.postDelayed(cycle,14000);
     }
     void resume(){
@@ -130,7 +148,7 @@ final class TvRemote {
             invalidate();started=false;
         }else main.postDelayed(()->{if(!visible){invalidate();started=false;}},90000);
     }
-    void destroy(){visible=false;main.removeCallbacksAndMessages(null);discovery.stop();linkDiscovery.stop();invalidate();helper.shutdownNow();writer.shutdown();worker.shutdownNow();}
+    void destroy(){visible=false;network.unregisterNetworkCallback(networkChanges);main.removeCallbacksAndMessages(null);discovery.stop();linkDiscovery.stop();invalidate();helper.shutdownNow();writer.shutdown();worker.shutdownNow();}
     private void invalidate(){
         activity.link.stop();
         ++generation;
@@ -249,7 +267,7 @@ final class TvRemote {
             }
             if(!alternatives.isEmpty())host=alternatives.get((misses/2)%alternatives.size());
         }
-        boolean remote=HomeRoute.enabled(prefs) && (misses%2==1);
+        boolean remote=HomeRoute.enabled(prefs) && (onCellular()||misses%2==1);
         chosen=remote?prefs.getString("host",""):host;String target=chosen;
         phase="connecting";problem="";app="";volume=-1;ime=field=0;
         if(misses==0 || misses==1)browse();
@@ -267,7 +285,7 @@ final class TvRemote {
                     activity.link.stop();socket=null;phase="retry";misses++;
                     if(misses==1)browse();
                     render();
-                    if(visible)main.postDelayed(retry,Math.min(6000,HomeRoute.enabled(prefs)&&misses%2==1?350L:1300L*misses));
+                    if(visible)main.postDelayed(retry,Math.min(6000,HomeRoute.enabled(prefs)&&!remote&&misses%2==1?350L:1300L*misses));
                 });
             }
         });
