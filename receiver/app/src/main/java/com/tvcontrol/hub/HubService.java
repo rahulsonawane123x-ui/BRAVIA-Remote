@@ -469,6 +469,18 @@ public class HubService extends Service {
                     if(!"link".equals(op)&&!"state".equals(op))return;
                     if("link".equals(op))Approval.request(this,key,"BRAVIA Remote");
                     reply.put("approval",true).put("waiting",Approval.waiting()).put("check",key.substring(0,6));
+                }else if("file".equals(op)){
+                    s.setSoTimeout(45000);Inbox.receive(this,key,q,in,out);return;
+                }else if("original".equals(op)){
+                    for(File image:WallpaperManagerUtil.savedWallpapers(this)){
+                        if(!image.getName().equals(q.optString("arg"))||image.length()>12000000)continue;
+                        try(InputStream src=new FileInputStream(image)){
+                            out.writeInt((int)image.length());byte[] block=new byte[32768];int count;
+                            while((count=src.read(block))!=-1)out.write(block,0,count);
+                            out.flush();return;
+                        }
+                    }
+                    out.writeInt(0);out.flush();return;
                 }else if("google".equals(op)){
                     try(Socket google=new Socket("127.0.0.1",6466)){
                         s.setSoTimeout(180000);google.setSoTimeout(180000);

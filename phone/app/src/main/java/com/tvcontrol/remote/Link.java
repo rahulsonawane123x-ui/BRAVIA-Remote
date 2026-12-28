@@ -43,7 +43,7 @@ final class Link {
             if(extra!=null)output.write(extra);
             output.flush();
             int n=input.readInt();
-            if(n<0||n>2000000)throw new IOException();
+            if(n<0||n>("original".equals(q.optString("op"))?12000000:2000000))throw new IOException();
             byte[] result=new byte[n];input.readFully(result);return result;
         }
         JSONObject json(JSONObject q,byte[] b)throws Exception{return new JSONObject(new String(call(q,b),StandardCharsets.UTF_8));}
@@ -77,6 +77,16 @@ final class Link {
             boolean ask=explicit||!prefs.contains("asked");
             transact(new JSONObject().put("op",ask?"link":"state").put("stats",stats),null,generation);
         }catch(Exception ignored){}
+    }
+    void original(String name,int id){
+        int token=generation;
+        serial.execute(()->{
+            try(Channel c=new Channel(prefs,true)){
+                byte[] data=c.call(new JSONObject().put("op","original").put("arg",name),null);
+                if(data.length==0)throw new IOException();
+                emit(token,"wallImage",id+","+JSONObject.quote(Base64.encodeToString(data,Base64.NO_WRAP)));
+            }catch(Exception ex){emit(token,"toast",JSONObject.quote("Could not load the saved wallpaper."));}
+        });
     }
     void request(String raw,String image){
         int token=generation;

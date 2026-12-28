@@ -11,11 +11,15 @@ public final class MainActivity extends Activity {
     private TvRemote tv;
     private Tilt tilt;
     Link link;
+    final Transfer transfer=new Transfer(this);
+    private final SceneGuide scenes=new SceneGuide(this);
+    private String pickerPin="";
     private ValueCallback<android.net.Uri[]> photo;
     void emit(String method,String json){if(web!=null)web.evaluateJavascript("window."+method+"&&window."+method+"("+json+")",null);}
     void forgetLocal(){WatchJob.schedule(this,false);getSharedPreferences("remote",0).edit().clear().apply();tv.forget();}
     @Override protected void onActivityResult(int id,int result,android.content.Intent intent){
         super.onActivityResult(id,result,intent);
+        if(id==53&&result==RESULT_OK&&intent!=null&&intent.getData()!=null&&"content".equals(intent.getData().getScheme()))transfer.send(intent.getData(),pickerPin);
         if(id==52&&photo!=null){photo.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,intent));photo=null;}
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] result){
@@ -49,6 +53,16 @@ public final class MainActivity extends Activity {
     void update(String json){if(web!=null)web.evaluateJavascript("window.receive&&window.receive("+json+")",null);}
     void notifyUser(String text){if(web!=null)web.evaluateJavascript("window.toast&&window.toast("+JSONObject.quote(text)+")",null);}
     public final class Controls {
+        @JavascriptInterface public void findScenes(String title){ui(()->scenes.open(title.trim()));}
+        @JavascriptInterface public void clearKey(){ui(scenes::clear);}
+        @JavascriptInterface public void original(String name,int id){link.original(name,id);}
+        @JavascriptInterface public void cancelTransfer(){transfer.cancel();}
+        @JavascriptInterface public void sendFile(){ui(()->{
+            pickerPin=getSharedPreferences("native_google_tv",0).getString("receiver","");
+            if(pickerPin.isEmpty()){notifyUser("Connect BRAVIA Link first");return;}
+            try{startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"),53);}
+            catch(RuntimeException e){notifyUser("No file picker available");}
+        });}
         @JavascriptInterface public void searchGuide(String title){
             String name=title.trim();
             if(name.isEmpty()||name.length()>300)return;
@@ -118,6 +132,6 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();tv.resume();}
     @Override protected void onPause(){tilt.hold(false);link.stop();tv.pause();super.onPause();}
     @Override protected void onDestroy(){
-        link.destroy();tv.destroy();web.removeJavascriptInterface("Remote");web.destroy();web=null;super.onDestroy();
+        transfer.cancel();link.destroy();tv.destroy();web.removeJavascriptInterface("Remote");web.destroy();web=null;super.onDestroy();
     }
 }

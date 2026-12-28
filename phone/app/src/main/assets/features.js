@@ -45,7 +45,7 @@ function activity(){
  setHTML('timers',item('timer','timer','Sleep timer',when(remaining()))+item('family','lock','Daily limit',when(hub.daily_limit))+item('alerts','bell','TV alerts'));
 }
 function settings(){
- setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('away','tv','Control from anywhere',tv.away?'Remote access configured':'Mobile data & remote wake')+item('permissions','check','TV permissions')+item('sony','screen','Sony picture controls'))+
+ setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.away?'Remote access configured':'Mobile data & remote wake')+item('permissions','check','TV permissions')+item('sony','screen','Sony picture controls'))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
  group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.1</small>');
 }
@@ -107,7 +107,7 @@ function family(){
 }
 function wallpapers(){
  $('walls').innerHTML='<h1>Wallpapers</h1><div class="wallHero"><small>LIVE WALLPAPERS</small><h2>'+ (hub.wp_on&&hub.wp_rot?'Every '+hub.wp_rot+' min':'Photo collection')+'</h2>'+button('editor','Add a photo','main','plus')+'</div><h3>Saved · '+hub.images.length+'</h3>'+
- '<div id="photos" class="grid2">'+hub.images.map((_,i)=>`<div><button data-action="photo-${i}" class="photo" aria-label="Wallpaper ${i+1}"><img id="thumb${i}" class="thumb" alt=""></button><button class="danger wide" data-action="removePhoto-${i}">Delete</button></div>`).join('')+'</div>'+
+ '<div id="photos" class="grid2">'+hub.images.map((_,i)=>`<div><button data-action="photo-${i}" class="photo" aria-label="Wallpaper ${i+1}"><img id="thumb${i}" class="thumb" alt=""></button><button class="deleteCorner" aria-label="Delete wallpaper" data-action="removePhoto-${i}">×</button></div>`).join('')+'</div>'+
  '<div class="card">'+check('enabled','Live wallpapers',hub.wp_on)+check('shuffle','Shuffle photos',hub.wp_shuf)+'</div>'+
  `<label>Change every · minutes (0 for manual)<input id="rotation" type="number" value="${hub.wp_rot}" min="0" max="1440"></label><label>Dim wallpaper · <output id="dimming">${hub.wp_dim}%</output><input id="dim" type="range" min="0" max="75" value="${hub.wp_dim}"></label>`+
  '<div class="grid2">'+button('nextPhoto','Next photo')+button('savePhoto','Save settings')+'</div>'+button('folder','Import from TV or USB','quiet');
@@ -137,7 +137,7 @@ function features(id,el){
  }
  if(kind==='removePhoto'){pictureName=hub.images[i];if(pictureName)return features('deletePhoto',el);return} if(kind==='photo'){
   pictureName=hub.images[i];const src=$('thumb'+i).getAttribute('src');
-  return show(id,'Saved wallpaper',(src?'<img class="thumb" src="'+src+'" alt="Saved wallpaper">':'')+button('applyPhoto','Use on TV','main')+button('deletePhoto','Remove wallpaper','danger'))
+  return show(id,'Saved wallpaper',(src?'<img class="thumb" src="'+src+'" alt="Saved wallpaper">':'')+button('editSaved','Edit & apply','main')+button('applyPhoto','Use original on TV')+button('deletePhoto','Remove wallpaper','danger'))
  }
  if(kind==='timerSet'){
   if(hub.connected){if(tv.timer)R.sleep(0);req('timer',{minutes:i})}
@@ -190,6 +190,12 @@ function features(id,el){
  if(!$('limit').value||!$('limit').checkValidity())return toast('Enter 0 to 1440 minutes');
  return req('family',{newPin,pin,locks,adult:$('adult').checked,limit:+$('limit').value})}
  case 'wallpaper':hide();return page('walls');
+ case 'editSaved':return editor(pictureName);
+ case 'sceneLookup':if(!$('guideQuery').value.trim())return toast('Enter a title first');return R.findScenes($('guideQuery').value);
+ case 'clearKey':return R.clearKey();
+ case 'files':return fileSheet();
+ case 'chooseFile':return R.sendFile();
+ case 'stopTransfer':return R.cancelTransfer();
  case 'editor':return editor();
  case 'savePhoto':if(!$('rotation').value||!$('rotation').checkValidity())return toast('Enter 0 to 1440 minutes');return req('wallpaper',{action:'save',dim:+$('dim').value,rotation:+$('rotation').value,shuffle:$('shuffle').checked,on:$('enabled').checked});
  case 'nextPhoto':return req('wallpaper',{action:'next'});
@@ -236,8 +242,10 @@ window.response=r=>{
   wallKey='';hide();req('state');toast(r.imported?r.imported+' photos added':r.op==='family'?'Family controls saved':r.op==='upload'?'Wallpaper sent to TV':'Wallpapers updated')
  }
 };
-function editor(){
- show('editor','New wallpaper','<canvas id="canvas" width="1920" height="1080"></canvas><input hidden type="file" accept="image/*" id="photo">'+button('choose','Choose a photo','','photo')+'<div class="seg">'+button('fill','Fill','selected')+button('fit','Fit + glass')+button('rotate','Rotate')+button('reset','Reset')+'</div><small>Drag the photo to position it. Saves at 1920 × 1080.</small><label>Zoom<input id="zoom" type="range" min="1" max="4" step=".01" value="1"></label><label>Glass blur<input id="blur" type="range" min="0" max="100" value="30"></label><button id="apply" class="main" disabled>Apply to TV</button>');
+let editId=0;
+function editor(savedName){
+ const current=++editId;
+ show('editor',savedName?'Edit a copy':'New wallpaper','<canvas id="canvas" width="1920" height="1080"></canvas><input hidden type="file" accept="image/*" id="photo">'+button('choose','Choose a photo','','photo')+'<div class="seg">'+button('fill','Crop','selected')+button('fit','Fit + glass')+button('rotate','Rotate')+button('reset','Reset')+'</div><small>Drag to crop. Edits save a new copy. Saves at 1920 × 1080.</small><label>Zoom<input id="zoom" type="range" min="1" max="4" step=".01" value="1"></label><label>Brightness<input type="range" id="light" min="40" max="160" value="100"></label><label>Glass blur<input id="blur" type="range" min="0" max="100" value="30"></label><button id="apply" class="main" disabled>Apply to TV</button>');
  for(const k of ['fill','fit','rotate','reset'])document.querySelector('[data-action='+k+']').id=k;
  document.querySelector('[data-action=choose]').onclick=()=>$('photo').click();
  const message=toast;
@@ -251,7 +259,7 @@ function paint(){
  const cover=Math.max(1920/w,1080/h),scale=(fit?Math.min(1920/w,1080/h):cover)*+$('zoom').value;
  function layer(z,a,b,blur){
   ctx.save();ctx.translate(960+a,540+b);ctx.rotate(angle*Math.PI/2);
-  if(blur)ctx.filter='blur('+blur+'px)';
+  ctx.filter='brightness('+$('light').value+'%) blur('+blur+'px)';
   ctx.drawImage(photo,-photo.width*z/2,-photo.height*z/2,photo.width*z,photo.height*z);
   ctx.restore();
  }
@@ -261,18 +269,23 @@ function paint(){
 }
 function repaint(){cancelAnimationFrame(drawId);drawId=requestAnimationFrame(paint);}
 function mode(flag){fit=flag;x=y=0;$('fill').classList.toggle('selected',!fit);$('fit').classList.toggle('selected',fit);repaint();}
-$('photo').onchange=async e=>{
- const file=e.target.files[0];if(!file)return;
+async function loadPhoto(file){
+ if(!file)return;
  try{
   const next=await createImageBitmap(file,{imageOrientation:'from-image'});
   if(!$('canvas')||$('canvas')!==canvas){next.close();return}if(photo)photo.close();photo=next;$('reset').onclick();$('apply').disabled=false;
  }catch(err){message('Choose a supported photo');}
- e.target.value='';
+}
+$('photo').onchange=e=>{loadPhoto(e.target.files[0]);e.target.value=''};
+window.wallImage=(id,base64)=>{
+ if(id!==current||$('canvas')!==canvas)return;
+ const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));loadPhoto(new Blob([bytes],{type:'image/jpeg'}))
 };
-$('reset').onclick=()=>{angle=0;$('zoom').value=1;$('blur').value=30;mode(false);};
+if(savedName)R.original(savedName,current);
+$('reset').onclick=()=>{angle=0;$('light').value=100;$('zoom').value=1;$('blur').value=30;mode(false);};
 $('fill').onclick=()=>mode(false);$('fit').onclick=()=>mode(true);
 $('rotate').onclick=()=>{angle=(angle+1)%4;mode(fit);};
-$('zoom').oninput=$('blur').oninput=repaint;
+$('light').oninput=$('zoom').oninput=$('blur').oninput=repaint;
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pan={x:e.clientX,y:e.clientY};};
 canvas.onpointermove=e=>{
  if(!pan)return;const k=1920/canvas.clientWidth;x+=(e.clientX-pan.x)*k;y+=(e.clientY-pan.y)*k;

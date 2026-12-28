@@ -56,7 +56,8 @@ function renderGuide(){
  if($('previewGuide'))$('previewGuide').textContent='Parental guide · '+(hub.title||'No title');
 }
 function guideSearch(){
- return '<label>Movie or episode<input id="guideQuery" type="search" maxlength="300" placeholder="Title, year or episode" value="'+esc(guideTitle==='Title unknown'?'':guideTitle.slice(0,300))+'"></label>'+button('guide','Search Google for nudity & scenes','main wide')
+ return '<label>Movie or episode<input id="guideQuery" type="search" maxlength="300" placeholder="Title, year or episode" value="'+esc(guideTitle==='Title unknown'?'':guideTitle.slice(0,300))+'"></label>'+button('sceneLookup','List scenes with Gemini','main wide')+button('guide','Search Google instead','quiet wide')+
+ '<small>Gemini uses your personal key and sends the title to Google. Charges may apply. Only cited lines are shown.</small>'+button('clearKey','Clear session key','quiet')
 }
 function showGuide(){
  const key=guideKey(),saved=pref(key,{});
@@ -92,3 +93,18 @@ function closePreview(){
  if(hub.connected)req('preview',{action:'stop'});
  wantAudio=false;R.listen(false);$('panel').hidden=true;$('panel').classList.remove('cinema');$('panel').replaceChildren()
 }
+
+let transferBusy=false,transferText='';
+function fileSheet(){
+ if(!hub.connected&&!transferBusy)return show('offline','Connect BRAVIA Link',missing());
+ show('files','Send file to TV','<div class="card inset"><small>Destination</small><h2>'+esc(tv.name||'Paired TV')+'</h2><p>Downloads / BRAVIA</p></div><p id="fileProgress"></p><div id="fileAction"></div><small>Choose a file to send immediately. Keep this app open until delivery finishes. Files are saved without opening or installing them.</small>');
+ displayTransfer()
+}
+function displayTransfer(){
+ if(sheet!=='files')return;
+ $('fileProgress').textContent=transferText||'Photos, documents, videos, APKs or other files.';
+ $('fileAction').innerHTML=transferBusy?button('stopTransfer','Cancel transfer','danger wide'):button('chooseFile','Choose file','main wide')
+}
+window.transferStatus=(text,busy)=>{
+ transferText=text;transferBusy=busy;displayTransfer();if(!busy&&sheet!=='files')toast(text)
+};

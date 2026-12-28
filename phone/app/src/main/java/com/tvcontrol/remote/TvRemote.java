@@ -49,6 +49,7 @@ final class TvRemote {
     private boolean paused(){return prefs.getBoolean("disconnected",false);}
     void disconnect(boolean pause){
         if(!saved())return;
+        if(pause)activity.transfer.cancel();
         prefs.edit().putBoolean("disconnected",pause).apply();
         invalidate();misses=0;started=false;
         if(pause){
@@ -176,7 +177,7 @@ final class TvRemote {
     }
     void forget(){
         String alias=prefs.getString("alias","");
-        SleepTimer.schedule(activity,0);prefs.edit().clear().apply();
+        activity.transfer.cancel();SleepTimer.schedule(activity,0);prefs.edit().clear().apply();
         invalidate();name="";app="";volume=-1;chosen="";problem="";phase="search";
         worker.execute(()->{try{Identity.remove(alias);}catch(Exception ignored){}});
         nearby.clear();browse();render();
