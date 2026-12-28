@@ -325,6 +325,9 @@ final class TvRemote {
         if(key<1 || key>304 || direction<1 || direction>3)return;
         command(new Wire().put(10,new Wire().put(1,key).put(2,direction)));
     }
+    void openInstaller(String url){
+        if(!paused()&&url.startsWith("http://")&&phase.equals("ready"))command(new Wire().put(90,new Wire().put(1,url)));
+    }
     void launch(String uri){
         if(uri.startsWith("https://") && uri.length()<256)command(new Wire().put(90,new Wire().put(1,uri)));
     }

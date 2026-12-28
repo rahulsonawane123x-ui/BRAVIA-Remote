@@ -108,3 +108,29 @@ function displayTransfer(){
 window.transferStatus=(text,busy)=>{
  transferText=text;transferBusy=busy;displayTransfer();if(!busy&&sheet!=='files')toast(text)
 };
+
+function installerVersion(){
+ if(!$('installedLink'))return;
+ const version=hub.connected?hub.linkVersion:'';
+ $('installedLink').textContent=version?'Connected · BRAVIA Link '+version:hub.connected?'Earlier receiver · Use the browser link once':'First install · Use the browser link';
+ $('sendLink').hidden=!version;
+ $('sendLink').textContent=version==='3.9'?'Reinstall 3.9':'Update from phone';
+ $('openLink').hidden=!ready()||!$('linkAddress').textContent;
+}
+function installerSheet(){
+ show('installer','TV receiver',
+  '<div class="card inset"><small>Included with this phone app</small><h2>BRAVIA Link 3.9</h2><p id="installedLink"></p><button class="main wide" id="sendLink" hidden>Update from phone</button></div>'+
+  '<strong>Install over home Wi-Fi</strong><small>Use only on trusted Wi-Fi. This temporary HTTP link shares the receiver APK alone. Do not uninstall the existing receiver.</small>'+
+  '<button id="hostLink">Create 5-minute link</button><strong id="linkAddress" style="overflow-wrap:anywhere"></strong><button id="openLink" class="main" hidden>Open on TV</button><p aria-live="polite" id="linkStatus"></p>'+
+  '<small>Enter the link manually if the TV does not open it. Choose Download receiver, open the APK and review Android’s prompt. After installation, choose Start installed receiver in the TV browser if needed. Close this sheet to stop sharing.</small>');
+ installerVersion();
+ $('hostLink').onclick=()=>{R.receiver('host');$('linkStatus').textContent='Starting…'};
+ $('openLink').onclick=()=>R.receiver('open');
+ $('sendLink').onclick=()=>{R.receiver('update');installerStatus('','Sending signed receiver…');$('sendLink').disabled=true};
+ closeAction=()=>R.receiver('stop')
+}
+window.installerStatus=(url,message)=>{
+ if(sheet!=='installer')return;
+ $('sendLink').disabled=false;$('linkAddress').textContent=url;$('linkStatus').textContent=message;
+ $('hostLink').textContent=url?'Replace link':'Create 5-minute link';installerVersion()
+}

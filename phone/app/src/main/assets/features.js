@@ -45,7 +45,7 @@ function activity(){
  setHTML('timers',item('timer','timer','Sleep timer',when(remaining()))+item('family','lock','Daily limit',when(hub.daily_limit))+item('alerts','bell','TV alerts'));
 }
 function settings(){
- setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.away?'Remote access configured':'Mobile data & remote wake')+item('permissions','check','TV permissions')+item('sony','screen','Sony picture controls'))+
+ setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('installer','tv','Install or update receiver',hub.linkVersion?'BRAVIA Link '+hub.linkVersion:'From this phone')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.away?'Remote access configured':'Mobile data & remote wake')+item('permissions','check','TV permissions')+item('sony','screen','Sony picture controls'))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
  group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.1</small>');
 }
@@ -82,6 +82,7 @@ function renderAccess(){
  '<div class="grid2">'+button("permission-"+key,current?"Reopen settings":"Continue","main")+button("finishAccess","Later","quiet")+"</div>"+button("permissions","Review permissions","quiet"));
 }
 function refreshSheet(){
+ if(sheet==="installer")installerVersion();
  if(sheet==='permissions'&&$('grants'))setHTML('grants',permissionList());
  if(sheet==='sony'&&$('sonyState'))$('sonyState').textContent=hub.sony||'Checking…';
  if(!$('frame'))return;
@@ -193,6 +194,7 @@ function features(id,el){
  case 'editSaved':return editor(pictureName);
  case 'sceneLookup':if(!$('guideQuery').value.trim())return toast('Enter a title first');return R.findScenes($('guideQuery').value);
  case 'clearKey':return R.clearKey();
+ case 'installer':return installerSheet();
  case 'files':return fileSheet();
  case 'chooseFile':return R.sendFile();
  case 'stopTransfer':return R.cancelTransfer();

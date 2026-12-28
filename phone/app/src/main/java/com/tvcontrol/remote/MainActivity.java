@@ -11,6 +11,7 @@ public final class MainActivity extends Activity {
     private TvRemote tv;
     private Tilt tilt;
     Link link;
+    private ReceiverInstaller installer;
     final Transfer transfer=new Transfer(this);
     private final SceneGuide scenes=new SceneGuide(this);
     private String pickerPin="";
@@ -28,7 +29,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
-        link=new Link(this);tv=new TvRemote(this);tilt=new Tilt(this,tv);
+        installer=new ReceiverInstaller(this);link=new Link(this);tv=new TvRemote(this);tilt=new Tilt(this,tv);
         web=new WebView(this);
         web.setBackgroundColor(0xfffafafa);web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
@@ -53,6 +54,14 @@ public final class MainActivity extends Activity {
     void update(String json){if(web!=null)web.evaluateJavascript("window.receive&&window.receive("+json+")",null);}
     void notifyUser(String text){if(web!=null)web.evaluateJavascript("window.toast&&window.toast("+JSONObject.quote(text)+")",null);}
     public final class Controls {
+        @JavascriptInterface public void receiver(String action){ui(()->{
+            switch(action){
+                case "host":installer.start();break;
+                case "stop":installer.stop();break;
+                case "update":installer.update();break;
+                case "open":tv.openInstaller(installer.url());break;
+            }
+        });}
         @JavascriptInterface public void findScenes(String title){ui(()->scenes.open(title.trim()));}
         @JavascriptInterface public void clearKey(){ui(scenes::clear);}
         @JavascriptInterface public void original(String name,int id){link.original(name,id);}
@@ -132,6 +141,6 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();tv.resume();}
     @Override protected void onPause(){tilt.hold(false);link.stop();tv.pause();super.onPause();}
     @Override protected void onDestroy(){
-        transfer.cancel();link.destroy();tv.destroy();web.removeJavascriptInterface("Remote");web.destroy();web=null;super.onDestroy();
+        installer.stop();transfer.cancel();link.destroy();tv.destroy();web.removeJavascriptInterface("Remote");web.destroy();web=null;super.onDestroy();
     }
 }

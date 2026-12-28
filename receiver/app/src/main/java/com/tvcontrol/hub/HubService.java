@@ -560,6 +560,7 @@ public class HubService extends Service {
                 try{startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
                 catch(Exception ex){startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
                 break;
+            case "updateLink":return UpdateProvider.install(this,key,q,input);
             case "upload":
                 int size=q.getInt("size");
                 if(size<=0||size>10000000)throw new IOException();
@@ -688,7 +689,7 @@ public class HubService extends Service {
         o.put(range+"_apps",entries);
     }
     private JSONObject state(String key,boolean details)throws Exception{
-        JSONObject o=Phone.state(this,key).put("connected",true).put("direct",directAddress());
+        JSONObject o=Phone.state(this,key).put("connected",true).put("linkVersion",getPackageManager().getPackageInfo(getPackageName(),0).versionName).put("direct",directAddress());
         o.put("wp_on",HubPrefs.enabled(this)).put("wp_rot",HubPrefs.rotationMinutes(this))
             .put("wp_dim",HubPrefs.dimPercent(this)).put("wp_shuf",HubPrefs.shuffle(this))
             .put("folder",HubPrefs.sourceFolder(this)).put("photos",checkSelfPermission(Photos.permission())==0);

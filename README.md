@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.8
+# BRAVIA Remote 3.9
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -13,7 +13,7 @@ See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.8.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.9.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
 4. On later visits, open the app within reach of the same Wi-Fi. It reconnects automatically and retries while the app is open. Your phone does not need a permanent foreground service.
@@ -48,9 +48,9 @@ Only approve features you want. Keep the existing TV home accessibility service 
 
 ## Package details
 
-The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.8.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
+The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.9.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
 
-Both Gradle projects use the local Android debug certificate for development releases. Use your own signing setup before distribution. These are private, non-debuggable release builds. The projects use Android SDK 34, Java 17 and Gradle 8.9. To rebuild, configure the local SDK using ANDROID_HOME or local.properties, then run gradlew.bat assembleRelease in each project. The signing key is not in the source archive.
+Both Gradle projects use the local Android debug certificate for development releases. Use your own signing setup before distribution. These are private, non-debuggable release builds. The projects use Android SDK 34, Java 17 and Gradle 8.9. To rebuild, configure the local SDK using ANDROID_HOME or local.properties, then run gradlew.bat :app:assembleRelease from phone. The build includes the receiver project and bundles its signed release inside the phone APK. The signing key is not in the source archive.
 
 ### Permission setup
 
@@ -70,4 +70,13 @@ Run the motion test from the phone folder with a JDK.
 - Open Parental guide, check the exact title and episode, then choose List scenes with Gemini. This is optional and sends the query to Google using a personal Gemini API key entered in a native dialog. The key stays in activity memory. Clear it from the guide after use. API billing depends on the account. AI summaries may be incomplete. No cited scenes does not guarantee a title is suitable.
 - In Wallpapers, select a saved image and choose Edit & apply. Rotate, crop by dragging, zoom, adjust brightness, or fit over a blurred background. Applying creates a new copy. The corner × asks before deleting a saved TV image.
 - In More or Settings choose Send file to TV. File selection starts transfer to the paired receiver. Keep the phone app open. Android 10 or newer is required on the TV. Downloads/BRAVIA receives the file via MediaStore. Transfers use a separate pinned connection, reserve 128 MiB of space and publish only after receiving a complete stream. No file is launched or installed.
-- A fresh TV still requires installing BRAVIA Link first. Use an authorized ADB install or a trusted local APK with TV installer confirmation. Never enable internet-facing debugging.
+- See the phone installer instructions below for first use.
+
+### Install and update BRAVIA Link from the phone
+
+1. Use the same trusted home Wi-Fi for both devices. Open **Settings → Install or update receiver** in BRAVIA Remote. Before pairing, choose **Install TV receiver** on the discovery screen.
+2. For a new TV or Link 3.8 and earlier, create a five-minute link. Use **Open on TV** after Google TV pairing or enter the displayed address in the TV browser. This temporary HTTP service shares the bundled APK only. Keep the app open. Close the sheet to end sharing.
+3. Choose **Download receiver**, open the APK and confirm Android’s installer. Review any prompt about installing from the browser. An existing installation must use the same signing key. Keep the existing installation in place to preserve trust. Use **Start installed receiver** on the landing page if required. First-time TVs still require pairing.
+4. For Link 3.9 or later, choose **Update from phone** or **Reinstall**. The saved encrypted connection carries the APK. The receiver checks its package, signer and version and rejects downgrades. If Android requests installation access for BRAVIA Link, review it on the TV and retry. Confirm the installer and wait for the connected version on your phone. No USB or debugging connection is needed for this flow.
+
+The TV must have Android package installation available. A first install also needs a TV browser capable of downloading APK files.
