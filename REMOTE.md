@@ -2,9 +2,25 @@
 
 Pair once at home. The phone keeps its Google TV key in Android Keystore. Approve BRAVIA Link on the TV for extras before leaving home. A different network, distance or a temporary loss of signal does not erase these keys. Uninstalling the app, clearing data, resetting the TV or removing its trust may require pairing again.
 
+## TV-hosted mode
+
+Version 3.3 uses BRAVIA Link as the server. Start with both devices on home Wi-Fi. Once Link has approved the phone, the phone learns the TV’s global IPv6 address if available. Existing helper users can choose **Settings → Control from anywhere → Use direct connection**. The TV checks the saved phone identity before accepting remote commands. Google TV control runs inside this connection. Keep debugging and pairing ports private.
+
+With the TV awake, switch the phone to mobile data, reopen the app and test a volume change. A saved address alone does not prove the router permits inbound traffic. Direct access requires working IPv6 on both ends, a reachable TV listener on TCP 8765 and a current TV address. If the address changes, reopen the app at home. Do not disable your firewall. No route can wake a TV whose network is offline without separate hardware or an existing wake service.
+
+## Optional private relay
+
+For networks that block direct access, run relay/server.cjs on a trusted internet server with Node.js, a DNS hostname and a publicly trusted certificate. Use one instance per household. Set TLS_CERT to the full chain file, TLS_KEY to the private key file and BRAVIA_SECRET to 32 random bytes encoded as 64 lowercase hex characters. Keep secrets out of Git. Serve raw TLS on TCP 443 without HTTP termination. Use a supervised unprivileged process with a TCP port mapping if needed. Restart after certificate renewal.
+
+On home Wi-Fi enter BR2:hostname:secret in **Control from anywhere**. The paired phone sends this setting to Link. Both apps must reach the relay. Treat the relay operator as trusted. The relay forwards encrypted Google TV and Link sessions and can observe connection metadata. Remove remote access on home Wi-Fi before retiring the server. No hosted relay comes with this repository.
+
+## Preview and ratings
+
+The camera opens a panel above the controls. Tap the camera to fold or reopen the picture during the same session. Stop sharing to end the session. Android asks for consent for each new capture. Protected content can be blank. Playback access is separate. The guide shows metadata supplied by the player, including ratings and scene notes when present. IMDb opens externally using the title identifier or a title search. No IMDb data is scraped.
+
 ## Everyday use
 
-Open the app to reconnect. It tries your local TV and, if set up, your home helper. **Connected remotely** means the helper is carrying the current session. Close the app to release the live connection without forgetting the TV.
+Open the app to reconnect. It tries your local TV and, if set up, the saved remote route. **Connected remotely** means a remote route is in use. Close the app to release the live connection without forgetting the TV.
 
 - Tap the room name and **Pause connection** to stop reconnecting until you choose **Resume connection**.
 - Use **Forget TV** only to remove pairing. This also removes your saved helper.
@@ -35,4 +51,3 @@ The helper stores its settings under the current user's home directory in `.brav
 The helper checks a per-connection challenge using a randomly generated secret. It forwards the app's existing TLS sessions only to the configured TV on 6466 and 8765. Pairing on 6467 stays local. Wake-on-LAN uses the TV's network broadcast address. A TV in deep sleep, unplugged, isolated by the router, or without supported network standby may need its physical remote. A sleeping PC cannot relay traffic.
 
 Use `node --test helper/home.test.cjs` to run the local protocol checks. They do not power on a physical TV.
-

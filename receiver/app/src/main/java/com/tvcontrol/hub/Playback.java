@@ -23,6 +23,18 @@ public class Playback extends NotificationListenerService {
             if(m==null) return;
             MediaMetadata data=m.getMetadata();
             CharSequence title=data==null?null:data.getDescription().getTitle();
+            if(data!=null)for(String k:data.keySet()){
+                CharSequence value=data.getText(k);
+                if(value==null)continue;
+                String v=value.toString().trim(),field=k.toLowerCase(java.util.Locale.ROOT);
+                if(field.contains("imdb")||MediaMetadata.METADATA_KEY_MEDIA_URI.equals(k)||MediaMetadata.METADATA_KEY_MEDIA_ID.equals(k)){
+                    java.util.regex.Matcher id=java.util.regex.Pattern.compile("(?:^|/)(tt[0-9]{7,12})(?:$|[/?])").matcher(v);
+                    if(id.find())o.put("imdb",id.group(1));
+                }
+                if(field.matches(".*(age_rating|content_rating|certification|parental_rating)")&&v.length()<32)o.put("age",v);
+                if(field.endsWith("nudity")&&v.matches("(?i)none|mild|moderate|severe"))o.put("nudity",v);
+                if(field.endsWith("nudity_scenes")&&v.length()<4096)o.put("scenes",v);
+            }
             PlaybackState state=m.getPlaybackState();
             o.put("title",title==null?"Title unknown":title.toString());
             o.put("playing",state!=null && state.getState()==PlaybackState.STATE_PLAYING);

@@ -26,11 +26,12 @@ final class Link {
         final DataInputStream input;
         final DataOutputStream output;
         final String fingerprint,check;
-        Channel(SharedPreferences p,boolean pinned)throws Exception{
+        Channel(SharedPreferences p,boolean pinned)throws Exception{this(p,pinned,p.getBoolean("viaHome",false));}
+        Channel(SharedPreferences p,boolean pinned,boolean remote)throws Exception{
             String alias=p.getString("alias",""),pin=p.getString("receiver","");
             if(alias.isEmpty()||(pinned&&pin.isEmpty()))throw new IOException();
             Identity identity=new Identity(alias,pin,pin.isEmpty());
-            socket=HomeRoute.open(p,identity,p.getString("host",""),8765,6500,p.getBoolean("viaHome",false));
+            socket=HomeRoute.open(p,identity,p.getString("host",""),8765,6500,remote);
             fingerprint=Identity.fingerprint(socket);check=identity.phoneCheck();
             input=new DataInputStream(socket.getInputStream());
             output=new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
@@ -109,6 +110,11 @@ final class Link {
             if(!active||token!=generation)return;
             if(status){
                 connected=reply.optBoolean("connected");
+                String direct=reply.optString("direct");
+                if(connected&&!direct.isEmpty()&&direct.matches("[23][a-fA-F0-9:]+")&&
+                    (!prefs.contains("homeRoute")||HomeRoute.code(prefs).startsWith("IP6:"))){
+                    prefs.edit().putString("homeRoute","IP6:"+direct).apply();
+                }
                 if(reply.optBoolean("approval")&&!c.check.equals(reply.optString("check")))throw new IOException();
                 if((connected||reply.optBoolean("approval"))&&!prefs.contains("asked")){
                     prefs.edit().putString("receiver",c.fingerprint).putBoolean("asked",true).apply();
@@ -163,4 +169,3 @@ final class Link {
         });
     }
 }
-

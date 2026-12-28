@@ -44,7 +44,7 @@ function activity(){
  setHTML('timers',item('timer','timer','Sleep timer',when(remaining()))+item('family','lock','Daily limit',when(hub.daily_limit))+item('alerts','bell','TV alerts'));
 }
 function settings(){
- setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('away','tv','Control from anywhere',tv.away?'Home helper configured':'Mobile data & remote wake')+item('permissions','check','TV permissions')+item('sony','screen','Sony picture controls'))+
+ setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('away','tv','Control from anywhere',tv.away?'Remote access configured':'Mobile data & remote wake')+item('permissions','check','TV permissions')+item('sony','screen','Sony picture controls'))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
  group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.1</small>');
 }
@@ -58,13 +58,13 @@ const permissionList=()=>[
 function refreshSheet(){
  if(sheet==='permissions'&&$('grants')&&hub.connected)setHTML('grants',permissionList());
  if(sheet==='sony'&&$('sonyState'))$('sonyState').textContent=hub.sony||'Checking…';
- if(sheet!=='preview')return;
+ if(!$('frame'))return;
  const live=hub.preview==='live',wait=hub.preview==='waiting';
  $('frame').hidden=!live;$('liveButtons').hidden=!live;$('begin').hidden=live||wait;
  $('liveState').textContent=live?(hub.blank?'The picture is dark. Protected videos may appear black.':hub.pictureOff?'Live · TV picture off':'Live · Your TV is sharing its screen'):wait?'Approve screen sharing on the TV using its remote.':'Only start when everyone watching agrees. Android asks for permission each time. Protected video may appear black.';
  $('panelOff').hidden=!hub.panel
 }
-window.picture=bytes=>{if(sheet==='preview'&&$('frame'))$('frame').src='data:image/jpeg;base64,'+bytes};
+window.picture=bytes=>{if(hub.connected&&$('frame'))$('frame').src='data:image/jpeg;base64,'+bytes};
 function family(){
  const protect=['com.android.settings','com.android.tv.settings','com.android.systemui','com.gathin.tvhome'];
  const list=hub.apps.filter(a=>!protect.includes(a.pkg));
@@ -74,14 +74,14 @@ function family(){
  '<input type="password" inputmode="numeric" maxlength="4" id="newPin" autocomplete="off" placeholder="'+(hub.hasPin?'New PIN · optional':'Create a four-digit PIN')+'">'+
  `<label>Daily limit in minutes · 0 turns it off<input id="limit" type="number" min="0" max="1440" value="${hub.daily_limit}"></label>`+
  (!hub.usage?button('permission-usage','Enable usage access for limits','quiet'):'')+
- '<div class="card">'+check('adult','CineJoy 18+ warning',hub.adult_guard)+'</div><h3>Locked apps</h3><small>Entering the PIN on TV unlocks an app for 30 minutes. Movie-specific parental guides are unavailable.</small>'+
+ '<div class="card">'+check('adult','CineJoy 18+ warning',hub.adult_guard)+'</div><h3>Locked apps</h3><small>Entering the PIN on TV unlocks an app for 30 minutes. Open Parental guide on the remote for the current title.</small>'+
  (!hub.guard?button('permission-guard','Enable BRAVIA Link in Accessibility','quiet'):'')+
  '<div class="card" id="locks">'+list.map((a,i)=>check('lock'+i,a.name,hub.locks.includes(a.pkg))).join('')+'</div>'+button('saveFamily','Save family controls','main'));
  $('locks')._apps=list
 }
 function wallpapers(){
  show('wallpaper','Wallpapers',button('editor','Add a photo','main','plus')+
- '<div id="photos" class="grid2">'+hub.images.map((_,i)=>`<button data-action="photo-${i}" class="photo" aria-label="Wallpaper ${i+1}"><img id="thumb${i}" class="thumb" alt=""></button>`).join('')+'</div>'+
+ '<div id="photos" class="grid2">'+hub.images.map((_,i)=>`<div><button data-action="photo-${i}" class="photo" aria-label="Wallpaper ${i+1}"><img id="thumb${i}" class="thumb" alt=""></button><button class="danger wide" data-action="removePhoto-${i}">Delete</button></div>`).join('')+'</div>'+
  '<div class="card">'+check('enabled','Show on TV home',hub.wp_on)+check('shuffle','Shuffle photos',hub.wp_shuf)+'</div>'+
  `<label>Change every · minutes (0 for manual)<input id="rotation" type="number" value="${hub.wp_rot}" min="0" max="1440"></label><label>Dim wallpaper · <output id="dimming">${hub.wp_dim}%</output><input id="dim" type="range" min="0" max="75" value="${hub.wp_dim}"></label>`+
  '<div class="grid2">'+button('nextPhoto','Next photo')+button('savePhoto','Save settings')+'</div>'+button('folder','Import from TV or USB','quiet'));
@@ -102,7 +102,7 @@ function features(id,el){
   [ordered[i],ordered[j]]=[ordered[j],ordered[i]];save('order',ordered.map(x=>x.pkg));return listApps()
  }
  if(kind==='permission'){req('settings',{action:val});return toast('Choose BRAVIA Link on the TV.')}
- if(kind==='photo'){
+ if(kind==='removePhoto'){pictureName=hub.images[i];if(pictureName)return features('deletePhoto',el);return} if(kind==='photo'){
   pictureName=hub.images[i];const src=$('thumb'+i).getAttribute('src');
   return show(id,'Saved wallpaper',(src?'<img class="thumb" src="'+src+'" alt="Saved wallpaper">':'')+button('applyPhoto','Use on TV','main')+button('deletePhoto','Remove wallpaper','danger'))
  }
@@ -118,15 +118,16 @@ function features(id,el){
  case 'details':cmd('app_options',selected.pkg);return hide();
  case 'week':case 'today':range=id;return activity();
  case 'away':
-  show(id,'Control from anywhere','<p>Keep the home PC awake with the helper running. Connect this phone to your private home network over Wi-Fi or mobile data.</p>'+
-   (tv.away?'<div class="card inset"><strong>Home helper configured</strong><p>When the TV is offline, tap Power to send a wake request. Network standby must be enabled on the TV.</p></div>'+button('wakeTV','Wake TV','','power'):'')+
-   '<label>Private setup code<input id="routeCode" type="password" autocomplete="off" placeholder="Paste the code from your PC"></label>'+
-   button('checkHome',tv.away?'Replace helper':'Connect home helper','main')+
+  show(id,'Control from anywhere','<p>Direct access tries the saved TV address over IPv6. Your router and mobile network must allow it. If blocked, set up a private relay on home Wi-Fi. Both modes require an online TV.</p>'+
+   (tv.away?'<div class="card inset"><strong>'+(tv.direct?'Direct IPv6 saved · reachability unverified':'Remote access configured')+'</strong><p>When the TV is offline, tap Power to send a wake request. Network standby must be enabled on the TV.</p></div>'+button('wakeTV','Wake TV','','power'):'')+
+   '<label>Private setup code<input id="routeCode" type="password" autocomplete="off" placeholder="BR2 relay or BR1 helper code"></label>'+
+   (hub.direct&&!tv.direct?button('directTV','Use direct connection','quiet'):'')+button('checkHome',tv.away?'Replace connection':'Connect relay','main')+
    '<small>Set this up once. Pairing stays saved when you leave home. Never share the setup code or open TV ports on your router.</small>'+
    (tv.away?button('removeHome','Remove remote access','danger'):''));
   window.routeSaved=()=>{if(sheet==='away')hide()};return;
  case 'pauseLink':hide();return R.disconnect(tv.phase!=='paused');
- case 'checkHome':if(!$('routeCode').value.trim())return toast('Paste your helper code first.');R.route($('routeCode').value);return;
+ case 'directTV':if(hub.direct)return R.route('IP6:'+hub.direct);return;
+ case 'checkHome':if(!$('routeCode').value.trim())return toast('Paste your setup code first.');R.route($('routeCode').value);return;
  case 'removeHome':hide();return R.route('');
  case 'wakeTV':if(tv.phase==='paused')return toast('Resume the connection first.');return R.wake();
 
@@ -137,7 +138,7 @@ function features(id,el){
  case 'newCode':return start('');
  case 'forget':return show(id,'Forget this TV?','<p>Automatic reconnection will stop. You’ll need to pair again to use this TV. Your TV settings and photos will stay in place.</p>'+button('forgetNow','Forget TV','danger')+button('close','Cancel'));
  case 'forgetNow':if(hub.connected)req('unlink');else R.forget();return;
- case 'timer':return show(id,'Sleep timer','<p>'+(remaining()?'Time left · '+when(remaining())+'. ':'')+(hub.connected?'Your TV runs the timer even after you leave.':'Keep this phone on Wi-Fi. Android may delay the timer.')+'</p><div class="grid3">'+[15,30,45,60,90,120].map(m=>button('timerSet-'+m,m+' min')).join('')+'</div>'+button('timerSet-0','Cancel timer','quiet')+keyBtn(223,'Turn TV off now'));
+ case 'timer':return show(id,'Sleep timer','<p>'+(remaining()?'Time left · '+when(remaining())+'. ':'')+(hub.connected?'Your TV runs the timer even after you leave.':'Keep this phone on Wi-Fi. Android may delay the timer.')+'</p><div class="grid3">'+[15,30,45,60,90,120].map(m=>button('timerSet-'+m,m+' min')).join('')+'</div>'+button('timerSet-0','Cancel timer','quiet')+button('turnOff','Turn TV off now','danger'));
  case 'feel':
  show(id,'Appearance & controls','<div class="card">'+check('dark','Dark mode',pref('dark'))+check('vibration','Button vibration',pref('vibration',true))+'</div><label>Pointer speed<input type="range" id="speed" min=".35" max="2.5" step=".05" value="'+pref('speed',1)+'"></label><small>Applies to the touchpad and gyroscope.</small>');
  $('dark').onchange=e=>{save('dark',e.target.checked);theme(e.target.checked);settings()};
@@ -165,12 +166,39 @@ function features(id,el){
  case 'folder':show(id,'Import from TV or USB','<p>Add up to 24 photos from a shared folder on your TV or a connected USB drive.</p>'+(!hub.photos?button('permission-photos','Allow TV photos','quiet'):'')+'<label>Choose a folder<select id="presets"><option value="">Saved folder</option>'+(hub.folders||['Pictures/TVWallpapers','Pictures','DCIM','Download'].map(label=>({label,path:'/storage/emulated/0/'+label}))).map(item=>'<option value="'+esc(item.path)+'">'+esc(item.label)+'</option>').join('')+'</select></label><label>Folder on TV<input id="path" value="'+esc(hub.folder)+'"></label>'+button('import','Import photos','main'));$('presets').onchange=e=>$('path').value=e.target.value||hub.folder;return;
  case 'import':el.disabled=true;el.textContent='Importing…';return req('wallpaper',{action:'import',arg:$('path').value.trim()});
  case 'preview':
- show(id,'Live preview','<img id="frame" hidden alt="TV preview"><p id="liveState"></p><div id="begin">'+button('beginLive','Start preview','main wide')+'</div><div class="stack" hidden id="liveButtons"><div class="grid3">'+keyBtn(4,'Back')+keyBtn(85,'Play / pause')+keyBtn(3,'Home')+'</div><div class="grid2">'+button('dimLive','Dim TV')+button('restore','Restore picture')+'</div><div id="panelOff">'+button('offLive','Picture off','wide')+'</div>'+button('close','Stop sharing','danger')+'</div>');
- closeAction=()=>{if(hub.connected)req('preview',{action:'stop'})};return refreshSheet();
+  hide();page('remote');
+ if($('frame')){$('frame').classList.toggle('folded');return}
+ $('panel').hidden=false;
+ $('panel').innerHTML='<img id="frame" hidden alt="TV preview"><p id="liveState"></p><div id="begin">'+button('beginLive','Start preview','main wide')+'</div><div class="stack" hidden id="liveButtons" data-live="true"><div class="grid3">'+keyBtn(4,'Back')+keyBtn(85,'Play / pause')+keyBtn(3,'Home')+'</div><div class="grid2">'+button('dimLive','Dim TV')+button('restore','Restore picture')+'</div><div id="panelOff">'+button('offLive','Picture off','wide')+'</div>'+button('endPreview','Stop sharing','danger')+'</div>'+button('endPreview','Close preview','quiet wide');
+ return refreshSheet();
+ case 'endPreview':if(hub.connected)req('preview',{action:'stop'});clearPanel();return;
+ case 'guide':return R.guide(hub.imdb||'',hub.title||'');
+ case 'turnOff':
+ hide();
+ if(!ready()||tv.awake===false)return toast('TV is offline or already in standby');
+ if(Date.now()<powerUntil)return;
+ powerUntil=Date.now()+5000;
+ if(hub.connected)return req('standby');
+ return send(26);
  case 'beginLive':case 'dimLive':case 'restore':case 'offLive':return req('preview',{action:({beginLive:'start',dimLive:'dim',restore:'restore',offLive:'off'})[id]})
  }
 }
+let powerUntil=0;
+function clearPanel(){$('panel').hidden=true;$('panel').replaceChildren()}
+function renderGuide(){
+ if(!hub.connected)clearPanel();
+ $('guidePanel').hidden=!hub.connected;
+ $('adultWarning').hidden=!hub.title||!/^18\+?$|^NC-17$|^R18\+$/i.test(hub.age||'');
+ $('rating').textContent=hub.age||'';
+ $('sceneList').textContent=hub.title?'Nudity · '+(hub.nudity||'Unrated')+'\n'+(hub.scenes||'No scenes supplied by the TV app.'):(hub.access?'Waiting for a title':'Allow playback access in TV permissions to see titles.');
+ $('guideLink').hidden=!hub.title;
+ $('guideLink').textContent=hub.imdb?'Open IMDb Parents Guide':'Find title on IMDb';
+}
 window.response=r=>{
+ if(r.op==='standby'&&!r.error){
+    if(r.stillOn&&ready()&&tv.awake!==false&&Date.now()<powerUntil)send(26);
+    return
+ }
  if(r.error){
   if($('apply'))$('apply').disabled=false;
   const b=document.querySelector('[data-action=import]');if(b){b.disabled=false;b.textContent='Import photos'}
@@ -235,5 +263,3 @@ $('apply').onclick=()=>{
 };
 paint();closeAction=()=>{cancelAnimationFrame(drawId);if(photo)photo.close()};
 }
-
-

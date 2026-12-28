@@ -60,8 +60,9 @@ final class TvRemote {
     private boolean busy;
     void route(String code){
         if(!saved()||busy)return;
+        if(code.isEmpty()&&HomeRoute.code(prefs).startsWith("BR2:")){testHelper(code,false);return;}
         if(code.isEmpty()){
-            prefs.edit().remove("homeRoute").remove("viaHome").apply();render();
+            prefs.edit().putString("homeRoute","").remove("viaHome").apply();render();
             if(!paused())scan();activity.notifyUser("Remote access removed");return;
         }
         testHelper(code,false);
@@ -73,18 +74,26 @@ final class TvRemote {
     }
     private void testHelper(String code,boolean wake){
         String owner=prefs.getString("alias","");
-        busy=true;activity.notifyUser(wake?"Sending wake request…":"Checking home helper…");
+        busy=true;activity.notifyUser(wake?"Sending wake request…":"Checking remote access…");
         helper.execute(()->{
             boolean success=false;
-            try(Socket s=HomeRoute.tunnel(code,wake?3:0)){success=true;}
+            try{
+                if(code.startsWith("BR2:")||code.isEmpty()||code.startsWith("IP6:")){
+                    if(!wake&&code.startsWith("BR2:"))try(Socket check=Relay.connect(code,0)){}
+                    try(Link.Channel c=new Link.Channel(prefs,true,wake)){
+                        JSONObject reply=c.json(new JSONObject().put("op",wake?"wake":"relay").put("code",wake||code.startsWith("IP6:")?"":code),null);
+                        success=reply.optBoolean("accepted");
+                    }
+                }else try(Socket s=HomeRoute.tunnel(code,wake?3:0)){success=true;}
+            }
             catch(Exception ignored){}
             boolean ok=success;
             main.post(()->{
                 busy=false;
                 if(helper.isShutdown()||!owner.equals(prefs.getString("alias","")))return;
-                if(!ok){activity.notifyUser("Helper unavailable. Check your private network and setup code.");return;}
+                if(!ok){activity.notifyUser("Cannot reach the TV or relay. Set up on home Wi-Fi with Link connected.");return;}
                 if(!wake)prefs.edit().putString("homeRoute",code).apply();
-                activity.notifyUser(wake?"Wake request sent. Waiting for the TV…":"Remote access configured");
+                activity.notifyUser(wake?"Wake request sent. Waiting for the TV…":code.isEmpty()?"Remote access removed":"Remote access configured");
                 activity.emit("routeSaved","true");render();
                 if(wake&&!paused()&&!"ready".equals(phase))scan();
             });
@@ -134,7 +143,7 @@ final class TvRemote {
     void render(){
         try{
             JSONObject state=new JSONObject().put("phase",phase).put("name",name).put("saved",saved())
-                .put("away",HomeRoute.enabled(prefs)).put("viaHome",prefs.getBoolean("viaHome",false)).put("timer",SleepTimer.time(activity)).put("error",problem).put("app",app).put("volume",volume).put("muted",muted).put("awake",awake);
+                .put("direct",HomeRoute.code(prefs).startsWith("IP6:")).put("away",HomeRoute.enabled(prefs)).put("viaHome",prefs.getBoolean("viaHome",false)).put("timer",SleepTimer.time(activity)).put("error",problem).put("app",app).put("volume",volume).put("muted",muted).put("awake",awake);
             JSONArray list=new JSONArray();
             for(Map.Entry<String,String> item:nearby.entrySet()){
                 list.put(new JSONObject().put("id",item.getKey()).put("name",item.getValue()));
@@ -206,7 +215,7 @@ final class TvRemote {
                         if(id!=generation){deleteKey(alias);return;}
                         String old=prefs.getString("alias","");
                         SleepTimer.schedule(activity,0);
-                        prefs.edit().remove("receiver").remove("asked").remove("disconnected").remove("viaHome").putString("alias",alias).putString("pin",pin).putString("name",name).putString("host",target).apply();
+                        prefs.edit().remove("homeRoute").remove("receiver").remove("asked").remove("disconnected").remove("viaHome").putString("alias",alias).putString("pin",pin).putString("name",name).putString("host",target).apply();
                         if(!old.equals(alias))deleteKey(old);
                         misses=0;problem="";
                         if(visible)reconnect();else started=false;
@@ -325,5 +334,3 @@ final class TvRemote {
         command(new Wire().put(21,new Wire().put(1,ime).put(2,field).put(3,new Wire().put(1,1).put(2,item))));
     }
 }
-
-

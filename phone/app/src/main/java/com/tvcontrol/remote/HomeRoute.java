@@ -22,6 +22,7 @@ final class HomeRoute {
         return parts;
     }
     static Socket tunnel(String code,int action)throws Exception{
+        if(code.startsWith("BR2:"))return Relay.connect(code,action);
         String[] parts=parse(code);
         byte[] secret=new byte[32];
         for(int i=0;i<32;i++)secret[i]=(byte)Integer.parseInt(parts[2].substring(2*i,2*i+2),16);
@@ -44,6 +45,18 @@ final class HomeRoute {
         if(!remote)return id.open(Discovery.address(host),port,timeout);
         if(port!=6466&&port!=8765)throw new IOException();
         if(port==8765&&p.getString("receiver","").isEmpty())throw new IOException("Approve Link at home first");
+        if(code(p).startsWith("IP6:")){
+            Identity link=new Identity(p.getString("alias",""),p.getString("receiver",""),false);
+            SSLSocket s=link.open(InetAddress.getByName(code(p).substring(4)),8765,timeout);
+            if(port==8765)return s;
+            try{
+                DataOutputStream out=new DataOutputStream(s.getOutputStream());
+                byte[] request="{\"op\":\"google\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);out.writeInt(request.length);out.write(request);
+                out.flush();
+                if(s.getInputStream().read()!=1)throw new IOException();
+                return id.layer(s,host,6466,timeout);
+            }catch(Exception e){s.close();throw e;}
+        }
         Socket raw=tunnel(code(p),port==6466?1:2);
         try{return id.layer(raw,host,port,timeout);}
         catch(Exception e){raw.close();throw e;}

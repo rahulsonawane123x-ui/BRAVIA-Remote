@@ -76,7 +76,7 @@ function render(){
  $('connection').classList.toggle('online',ready());
  const name=hub.apps?.find(a=>a.pkg===tv.app)?.name||friendly[tv.app]||'TV audio';
  $('source').textContent=hub.title?(hub.source||name):'Now playing';
- $('title').textContent=hub.title||name;
+ $('title').textContent=hub.title||name;renderGuide();
  const playingIcon=iconCache[tv.app];$('mediaIcon').innerHTML=playingIcon?appImage({pkg:tv.app}):icon('sound');
  $('play').innerHTML=icon(hub.title?hub.playing?'pause':'resume':'play');
  $('camera').classList.toggle('live',hub.preview==='live');
@@ -85,7 +85,7 @@ function render(){
  $('vol').innerHTML=(tv.volume>=0?tv.muted:hub.muted)?icon('muted'):vol==null?'VOL':String(vol);
  const n=$('notice');n.hidden=true;
  if(ready()&&hub.offline&&!pref('dismissLink')){n.hidden=false;n.innerHTML='<p>TV controls are ready. Still looking for BRAVIA Link.</p><div class="bar">'+button('link','Try again','quiet')+button('dismiss','Hide','quiet')+'</div>'}
- if(tv.phase==='paused'){n.hidden=false;n.innerHTML='<p>Connection paused. Your pairing is saved.</p>'+button('pauseLink','Resume','quiet')}else if(!ready()&&tv.phase==='retry'){n.hidden=false;n.innerHTML=(tv.away?'<p>Looking for your TV. Check your private connection and home helper.</p>':'<p>Keep your TV on the same Wi-Fi. We’ll keep trying.</p>')+'<div class="bar">'+button('rescan','Retry now','quiet')+(tv.away?button('wakeTV','Wake TV','quiet'):button('away','Remote access','quiet'))+'</div>'}
+ if(tv.phase==='paused'){n.hidden=false;n.innerHTML='<p>Connection paused. Your pairing is saved.</p>'+button('pauseLink','Resume','quiet')}else if(!ready()&&tv.phase==='retry'){n.hidden=false;n.innerHTML=(tv.away?'<p>Looking for your TV. Check the TV network and remote access.</p>':'<p>Keep your TV on the same Wi-Fi. We’ll keep trying.</p>')+'<div class="bar">'+button('rescan','Retry now','quiet')+(tv.away?button('wakeTV','Wake TV','quiet'):button('away','Remote access','quiet'))+'</div>'}
  if(ready()&&hub.approval){
   n.hidden=false;n.innerHTML=hub.waiting?`<p>On the TV, choose <strong>Allow</strong> if you see <strong class="num">${esc(hub.check)}</strong>. This connects apps, activity and wallpapers.</p>`:'<p>Connect BRAVIA Link to use TV apps, wallpapers and activity.</p>'+button('link','Connect extras','quiet')
  }
@@ -147,7 +147,7 @@ document.addEventListener('click',e=>{
  case 'numbers':show(id,'Numbers','<div class="grid3 numbers">'+[1,2,3,4,5,6,7,8,9].map(n=>keyBtn(7+n,n)).join('')+keyBtn(67,'⌫')+keyBtn(7,0)+keyBtn(23,'OK')+'</div><small>Closes after 5 seconds of inactivity.</small>');return dialTimer();
  case 'type':show(id,'Type on TV','<p>Select a text field on the TV first.</p><input id="text" autocomplete="off" maxlength="500" placeholder="Search or enter text">'+button('send','Send to TV','main')+'<div class="grid2">'+keyBtn(67,'Delete')+keyBtn(66,'Enter')+'</div>');$('text').focus();$('text').onkeydown=e=>{if(e.key==='Enter')document.querySelector('[data-action=send]').click()};return;
  case 'send':if($('text').value){R.type($('text').value);hide()}return;
- case 'more':return show(id,'More controls','<div class="grid3">'+[['Guide',172],['Menu',82],['Search',84],['Previous',88],['Stop',86],['Next',87],['Play',126],['Pause',127],['Info',165],['HDMI 1',243],['HDMI 2',244],['HDMI 3',245],['TV',170],['Recent',187],['Captions',175],['Settings',176],['Wake',224],['Sleep',223]].map(([t,k])=>keyBtn(k,t)).join('')+'</div><div class="card">'+item('timer','timer','Sleep timer')+item('preview','screen','Live preview')+'</div>');
+ case 'more':return show(id,'More controls','<div class="grid3">'+[['Guide',172],['Menu',82],['Search',84],['Previous',88],['Stop',86],['Next',87],['Play',126],['Pause',127],['Info',165],['HDMI 1',243],['HDMI 2',244],['HDMI 3',245],['TV',170],['Recent',187],['Captions',175],['Settings',176],['Wake',224],['Sleep',223]].map(([t,k])=>k===223?button('turnOff',t):keyBtn(k,t)).join('')+'</div><div class="card">'+item('timer','timer','Sleep timer')+item('preview','screen','Live preview')+'</div>');
  case 'volume':{
  const v=tv.volume>=0?tv.volume:hub.volume;
  show(id,'Volume',(hub.connected?`<label>TV volume <output id="level">${v}%</output><input type="range" min="0" max="100" value="${v}" id="slider"></label>`:'')+'<div class="grid3">'+keyBtn(25,'Lower')+keyBtn(164,'Mute')+keyBtn(24,'Raise')+'</div>');

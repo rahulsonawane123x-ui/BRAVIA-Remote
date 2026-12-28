@@ -57,6 +57,7 @@ public class HubService extends Service {
     };
 
     private Beacon beacon;
+    private final Relay relay=new Relay();
     private volatile boolean running = false;
     private volatile ServerSocket listener;
     private final java.util.concurrent.Semaphore slots=new java.util.concurrent.Semaphore(8);
@@ -98,6 +99,7 @@ public class HubService extends Service {
         curY = screenH / 2f;
 
         running = true;
+        if(!Approval.saved(this).isEmpty())relay.start(HubPrefs.prefs(this).getString("relay",""));
         try{beacon=new Beacon(this);}catch(RuntimeException ignored){}
         new Thread(this::listen, "BRAVIA Link").start();
         main.postDelayed(timerTick, 5000L);
@@ -419,6 +421,17 @@ public class HubService extends Service {
     }
 
     // --- UDP Remote receiver: "<code>|move|dx|dy", "<code>|<cmd>", or "<code>|<cmd>|<arg>" ---
+    private static boolean publicAddress(InetAddress address){
+        return address instanceof java.net.Inet6Address && (address.getAddress()[0]&224)==32;
+    }
+    private String directAddress(){
+        android.net.ConnectivityManager cm=getSystemService(android.net.ConnectivityManager.class);
+        android.net.LinkProperties props=cm.getLinkProperties(cm.getActiveNetwork());
+        if(props!=null)for(android.net.LinkAddress link:props.getLinkAddresses()){
+            if(publicAddress(link.getAddress())&&(link.getFlags()&0x61)==0)return link.getAddress().getHostAddress();
+        }
+        return "";
+    }
     private void listen(){
         while(running){
             try(SSLServerSocket server=new ReceiverKeys().listen()){
@@ -426,7 +439,7 @@ public class HubService extends Service {
                 while(running){
                     SSLSocket socket=(SSLSocket)server.accept();
                     InetAddress ip=socket.getInetAddress();
-                    if(!(ip.isSiteLocalAddress()||ip.isLinkLocalAddress()||ip.isLoopbackAddress()||(ip instanceof java.net.Inet6Address && (ip.getAddress()[0]&254)==252))||!slots.tryAcquire()){
+                    if(!((publicAddress(ip)&&!Approval.saved(this).isEmpty())||ip.isSiteLocalAddress()||ip.isLinkLocalAddress()||ip.isLoopbackAddress()||(ip instanceof java.net.Inet6Address && (ip.getAddress()[0]&254)==252))||!slots.tryAcquire()){
                         socket.close();continue;
                     }
                     new Thread(()->{try{serve(socket);}finally{slots.release();}},"BRAVIA session").start();
@@ -441,6 +454,7 @@ public class HubService extends Service {
         try(SSLSocket s=socket){
             s.setSoTimeout(6000);s.setTcpNoDelay(true);s.startHandshake();
             String key=ReceiverKeys.peer(s);
+            if(publicAddress(s.getInetAddress())&&!Approval.valid(this,key))return;
             DataInputStream in=new DataInputStream(s.getInputStream());
             DataOutputStream out=new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
             while(running){
@@ -451,9 +465,17 @@ public class HubService extends Service {
                 String op=q.getString("op");
                 JSONObject reply=new JSONObject();
                 if(!Approval.valid(this,key)){
+                    if(publicAddress(s.getInetAddress()))return;
                     if(!"link".equals(op)&&!"state".equals(op))return;
                     if("link".equals(op))Approval.request(this,key,"BRAVIA Remote");
                     reply.put("approval",true).put("waiting",Approval.waiting()).put("check",key.substring(0,6));
+                }else if("google".equals(op)){
+                    try(Socket google=new Socket("127.0.0.1",6466)){
+                        s.setSoTimeout(180000);google.setSoTimeout(180000);
+                        out.writeByte(1);out.flush();
+                        new Thread(()->Relay.copy(google,s),"Remote return").start();
+                        Relay.copy(s,google);return;
+                    }
                 }else if("frame".equals(op)){
                     byte[] frame=Preview.frame(key);
                     out.writeInt(frame==null?0:frame.length);
@@ -477,10 +499,28 @@ public class HubService extends Service {
         switch(op){
             case "state":case "link":return state(key,q.optBoolean("stats"));
             case "unlink":
+                relay.start("");HubPrefs.prefs(this).edit().remove("relay").apply();
                 Preview.cancel(this);hideCursor();HubPrefs.prefs(this).edit().remove("owner3").apply();break;
             case "command":
                 if(Preview.blockControl())return out.put("error","Finish approval on the TV first.");
                 performCursorCommand(action,arg,(float)q.optDouble("x",0),(float)q.optDouble("y",0));break;
+            case "relay":
+                String route=q.optString("code");
+                if(!route.isEmpty())try(java.net.Socket check=Relay.connect(route,0)){}
+                HubPrefs.prefs(this).edit().putString("relay",route).apply();
+                relay.start(route);
+                return out.put("accepted",true);
+            case "wake":
+                android.os.PowerManager power=getSystemService(android.os.PowerManager.class);
+                if(!power.isInteractive())power.newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK|android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,"BRAVIA:RemoteWake").acquire(5000);
+                return out.put("accepted",true);
+            case "standby":
+                android.os.PowerManager pm=getSystemService(android.os.PowerManager.class);
+                if(pm.isInteractive()){
+                    sleepTvNow(this);
+                    Thread.sleep(1500);
+                }
+                return out.put("stillOn",pm.isInteractive());
             case "preview":return new JSONObject(Preview.command(this,key,action));
             case "timer":
                 int min=q.getInt("minutes");
@@ -630,7 +670,7 @@ public class HubService extends Service {
         o.put(range+"_apps",entries);
     }
     private JSONObject state(String key,boolean details)throws Exception{
-        JSONObject o=Phone.state(this,key).put("connected",true);
+        JSONObject o=Phone.state(this,key).put("connected",true).put("direct",directAddress());
         o.put("wp_on",HubPrefs.enabled(this)).put("wp_rot",HubPrefs.rotationMinutes(this))
             .put("wp_dim",HubPrefs.dimPercent(this)).put("wp_shuf",HubPrefs.shuffle(this))
             .put("folder",HubPrefs.sourceFolder(this)).put("photos",checkSelfPermission(Photos.permission())==0);
@@ -651,6 +691,7 @@ public class HubService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        relay.start("");
         if(beacon!=null)beacon.stop();
         unregisterReceiver(screenEvents);
         Preview.cancel(this);
@@ -662,5 +703,3 @@ public class HubService extends Service {
 
     @Override public IBinder onBind(Intent intent) { return null; }
 }
-
-

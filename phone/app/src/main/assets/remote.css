@@ -53,3 +53,5 @@ aside{background:var(--bg-canvas);width:100%;max-width:560px;margin:0 auto;borde
 
 .box img{width:100%;height:100%;border-radius:var(--radius-md);object-fit:contain}
 @media(max-height:540px){.drawing{display:none}#greeting{margin-top:24px}}
+
+#remote>*{flex-shrink:0}#panel,#guidePanel{padding:12px 16px}#panel{animation:unfold .2s ease-out}#frame.folded{display:none}#frame{touch-action:pan-y}#rating{float:right;font-weight:700}#adultWarning{color:#c62632;font-weight:700}#sceneList{white-space:pre-line;overflow-wrap:anywhere}#guidePanel summary{font-weight:600;cursor:pointer}#photos .photo{width:100%}@keyframes unfold{from{opacity:0;transform:translateY(-8px)}}
