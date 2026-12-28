@@ -201,7 +201,11 @@ function features(id,el){
  case 'preview':return openPreview();
  case 'endPreview':return closePreview();
  case 'showGuide':return showGuide();
- case 'guide':return R.guide(guideId,guideTitle);
+ case 'guide':{
+  const title=$('guideQuery').value.trim();
+  if(!title){$('guideQuery').focus();return toast('Enter a title first')}
+  return R.searchGuide(title)
+ }
  case 'turnOff':
  hide();
  if(!ready()||tv.awake===false)return toast('TV is offline or already in standby');

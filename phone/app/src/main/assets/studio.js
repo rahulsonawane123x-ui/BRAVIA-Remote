@@ -1,5 +1,5 @@
 'use strict';
-let wantAudio=false,mode='',cleanupTouch,holdTimer,heldId,wallKey='',guideTitle='',guideId='';
+let wantAudio=false,mode='',cleanupTouch,holdTimer,heldId,wallKey='',guideTitle='';
 const okButton=document.querySelector('.wheel .ok');
 function modeOff(){
  if(mode==='gyro'){R.gyro(false,false,1);if(hub.connected)cmd('hide')}
@@ -55,13 +55,19 @@ function renderGuide(){
  $('rating').textContent=age;
  if($('previewGuide'))$('previewGuide').textContent='Parental guide · '+(hub.title||'No title');
 }
+function guideSearch(){
+ return '<label>Movie or episode<input id="guideQuery" type="search" maxlength="300" placeholder="Title, year or episode" value="'+esc(guideTitle==='Title unknown'?'':guideTitle.slice(0,300))+'"></label>'+button('guide','Search Google for nudity & scenes','main wide')
+}
 function showGuide(){
  const key=guideKey(),saved=pref(key,{});
- guideTitle=hub.title||'';guideId=hub.imdb||'';
- if(!guideTitle||guideTitle==='Title unknown')return show('guideInfo','Parental guide','<p>'+(hub.access?'This app has not shared a title.':'Allow playback access to see the current title.')+'</p>'+(!hub.access?button('permissions','TV permissions'):''));
+ guideTitle=hub.title||'';
+ if(!guideTitle||guideTitle==='Title unknown'){
+  show('guideInfo','Parental guide','<p>Enter a title to look up nudity and scene details.</p>'+guideSearch()+(!hub.access?button('permissions','TV permissions'):''));
+  return
+ }
  const severity=saved.nudity||hub.nudity||'Unknown',scenes=saved.scenes||hub.scenes||'';
- show('guideInfo','Parental guide','<small>'+esc(hub.source||'Now playing')+'</small><h2>'+esc(guideTitle)+'</h2><strong>Nudity · '+esc(severity)+'</strong><p class="sceneText">'+esc(scenes||'Scene details unavailable. Check the IMDb Parents Guide before watching.')+'</p>'+
- button('guide',guideId?'Open IMDb Parents Guide':'Find title on IMDb','main')+
+ show('guideInfo','Parental guide','<small>'+esc(hub.source||'Now playing')+'</small><h2>'+esc(guideTitle)+'</h2><strong>Nudity · '+esc(severity)+'</strong><p class="sceneText">'+esc(scenes||'Search Google for nudity ratings and scene descriptions.')+'</p>'+
+ guideSearch()+
  '<details><summary>Save personal notes for this title</summary><label>Rating<input id="ageNote" maxlength="16"></label><label>Nudity<select id="severity">'+['Unknown','None','Mild','Moderate','Severe'].map(v=>'<option>'+v+'</option>').join('')+'</select></label><label>Scenes<textarea rows="5" id="notes" maxlength="5000"></textarea></label><button id="saveNotes">Save on phone</button></details>');
  $('ageNote').value=saved.age||hub.age||'';$('severity').value=severity;$('notes').value=scenes;
  $('saveNotes').onclick=()=>{save(key,{age:$('ageNote').value.trim(),nudity:$('severity').value,scenes:$('notes').value.trim()});hide();renderGuide()}

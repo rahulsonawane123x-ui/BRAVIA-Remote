@@ -49,11 +49,14 @@ public final class MainActivity extends Activity {
     void update(String json){if(web!=null)web.evaluateJavascript("window.receive&&window.receive("+json+")",null);}
     void notifyUser(String text){if(web!=null)web.evaluateJavascript("window.toast&&window.toast("+JSONObject.quote(text)+")",null);}
     public final class Controls {
-        @JavascriptInterface public void guide(String id,String title){
-            String path=id.matches("tt[0-9]{7,12}")?"title/"+id+"/parentalguide/":"find/?s=tt&q="+android.net.Uri.encode(title);
+        @JavascriptInterface public void searchGuide(String title){
+            String name=title.trim();
+            if(name.isEmpty()||name.length()>300)return;
+            android.net.Uri uri=android.net.Uri.parse("https://www.google.com/search").buildUpon()
+                .appendQueryParameter("q",name+" parents guide sex and nudity scenes").build();
             ui(()->{
-                try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://www.imdb.com/"+path)));}
-                catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(MainActivity.this,"Install a browser to open IMDb",0).show();}
+                try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));}
+                catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(MainActivity.this,"No browser available for Google Search",0).show();}
             });
         }
         private void ui(Runnable r){runOnUiThread(()->{if(web!=null)r.run();});}

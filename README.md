@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.6
+# BRAVIA Remote 3.7
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -13,7 +13,7 @@ See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.6.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.7.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
 4. On later visits, open the app within reach of the same Wi-Fi. It reconnects automatically and retries while the app is open. Your phone does not need a permanent foreground service.
@@ -28,7 +28,7 @@ Tap the TV name to rename the room, reconnect, request a new Google TV code or f
 - **Touchpad** uses swipes until pointer access is enabled. With access, slide to move, tap to click or hold for options. Gyro uses the center button for click and hold. Set the sensitivity under Appearance & controls.
 - **Apps** lists launchable TV apps. Tap to launch or use the three dots for favorites, TV app info and locks. Edit changes the order. Without the receiver, this page has streaming shortcuts.
 - **Activity** shows today and the past seven days of foreground app use, excluding the home launcher and system UI. Daily limits use this same measure. The TV runs the sleep timer while connected to Link when you set it. The fallback phone timer needs Wi-Fi and can be delayed.
-- **Settings** includes appearance, vibration, alerts, wallpapers, live preview, TV permissions and family controls. The family PIN is separate from pairing. Enter the current PIN on the phone to change it. Unlocking an app on TV lasts 30 minutes. The 18+ warning is for CineJoy. The guide uses available playback metadata and personal notes. IMDb opens in a separate app or browser.
+- **Settings** includes appearance, vibration, alerts, wallpapers, live preview, TV permissions and family controls. The family PIN is separate from pairing. Enter the current PIN on the phone to change it. Unlocking an app on TV lasts 30 minutes. The 18+ warning is for CineJoy. The guide uses available playback metadata and personal notes. Google Search opens in a browser when you tap the lookup button.
 - **Wallpapers** edits a phone photo at 1920 × 1080 with fill, fit, glass blur, rotation, zoom and repositioning. The TV stores the result for the compatible home launcher. You can also import accessible TV and USB folders, choose a photo, remove it, or set rotation, dimming and shuffle.
 - **Notifications** are optional. Android schedules background checks about every 15 minutes and may delay them. The app checks more often while open.
 

@@ -16,7 +16,7 @@ On home Wi-Fi enter BR2:hostname:secret in **Control from anywhere**. The paired
 
 ## Preview and ratings
 
-Preview opens a full-screen viewer. Start sharing on the TV, optionally with playback audio on Android 10 or newer. Audio requires recording permission and compatible media. Tap the picture to expand or restore it. Close ends sharing. Protected apps can block capture. Parental guide shows available metadata and local notes. IMDb opens externally. Wallpapers manages saved pictures and timed rotation.
+Preview opens a full-screen viewer. Start sharing on the TV, optionally with playback audio on Android 10 or newer. Audio requires recording permission and compatible media. Tap the picture to expand or restore it. Close ends sharing. Protected apps can block capture. Parental guide shows available metadata and local notes. Google Search opens externally with the editable title and a query about nudity and scenes. Wallpapers manages saved pictures and timed rotation.
 
 ## Everyday use
 
