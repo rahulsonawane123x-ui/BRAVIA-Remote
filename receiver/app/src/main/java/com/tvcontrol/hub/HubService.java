@@ -192,6 +192,7 @@ public class HubService extends Service {
                                 | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                         PixelFormat.TRANSLUCENT);
+                cursorParams.alpha = 0.72f;
                 cursorParams.gravity = Gravity.TOP | Gravity.START;
                 cursorParams.x = Math.round(curX);
                 cursorParams.y = Math.round(curY);
@@ -230,11 +231,10 @@ public class HubService extends Service {
         switch (cmd) {
             case "dpad": main.post(() -> { if(CursorGuardService.running!=null) CursorGuardService.running.navigate(arg); }); break;
             case "move":
-                showOrMoveCursor(dx, dy);
+                showOrMoveCursor(dx * screenW / 1920f, dy * screenH / 1080f);
                 break;
             case "center":
-                curX = screenW / 2f;
-                curY = screenH / 2f;
+                main.post(()->{curX=screenW/2f-14;curY=screenH/2f-14;});
                 showOrMoveCursor(0f, 0f);
                 break;
             case "tap": {

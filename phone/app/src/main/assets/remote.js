@@ -100,7 +100,7 @@ window.receive=data=>{
 };
 window.linkState=data=>{
  hub=data.connected&&hub.connected?{...data,today_total:data.today_total??hub.today_total,today_minutes:data.today_minutes??hub.today_minutes,today_apps:data.today_apps??hub.today_apps,week_total:data.week_total??hub.week_total,week_apps:data.week_apps??hub.week_apps}:data;
- render();refreshSheet()
+ render();refreshSheet();if(sheet==='air'&&!hub.connected)hide()
 };
 function start(target){hide();$('code').value='';R.pair(target)}
 $('ip').onkeydown=e=>{if(e.key==='Enter')document.querySelector('[data-action=connect]').click()};
@@ -158,6 +158,7 @@ document.addEventListener('click',e=>{
 });
 function pointer(kind){
  const gyro=kind==='gyro',cursor=!!(hub.connected&&hub.guard&&hub.overlay);
+ if(gyro&&cursor&&R.canTilt())return airPointer();
  if(gyro&&!R.canTilt())return toast('No gyroscope on this phone. Try Touchpad.');
  show(kind,gyro?'Gyro':'Touchpad',`<div class="card" id="surface">${icon(gyro?'gyro':'hand')}<h2>${gyro?'Hold to move':cursor?'Slide to move':'Swipe to navigate'}</h2><p>${gyro?'Tilt your phone while holding here. Release to stop.':'Tap to select. Press and hold for options.'}</p></div>`+
  (!cursor?'<small>Using directional keys. Enable pointer access in Settings for a free-moving cursor.</small>':'')+
@@ -186,4 +187,43 @@ function pointer(kind){
   point.dx=point.dy=0
  };
  surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=end;
+}
+
+function airPointer(){
+ show('air','Motion pointer',
+  '<div class="bar"><span id="airState">Tracking</span><button class="quiet" id="airPause">Pause</button></div>'+
+  '<button class="card" id="airPad">'+icon('gyro')+'<strong>Tap to select</strong><small>Point the top of your phone at the TV. Turn your wrist to aim. Hold here to reposition without moving the pointer.</small></button>'+
+  '<label>Pointer speed <output id="airLevel"></output><input id="airSpeed" type="range" min=".35" max="2.5" step=".05"></label>'+
+  '<div class="grid3">'+keyBtn(4,'Back')+'<button id="airCenter">Center</button>'+button('airOptions','Options')+'</div>',true);
+ const pad=$('airPad'),slider=$('airSpeed');
+ let paused=false,held=null,start=0,resume;
+ slider.value=pref('speed',1);
+ function track(){
+  if(sheet!=='air')return;
+  const moving=!paused&&held===null&&!document.hidden;
+  R.gyro(moving,true,+slider.value);
+  $('airState').textContent=paused?'Paused':moving?'Tracking':'Pointer locked';
+  $('airPause').textContent=paused?'Resume':'Pause';
+  $('airLevel').textContent=(+slider.value).toFixed(2)+'×';
+ }
+ slider.oninput=()=>{save('speed',+slider.value);track()};
+ $('airPause').onclick=()=>{paused=!paused;track()};
+ $('airCenter').onclick=()=>{cmd('center');haptic()};
+ pad.onpointerdown=e=>{
+  if(held!==null)return;
+  clearTimeout(resume);held=e.pointerId;start=performance.now();
+  pad.setPointerCapture(held);track();
+ };
+ function release(e){
+  if(held!==e.pointerId)return;
+  held=null;
+  if(e.type==='pointerup'&&performance.now()-start<350){cmd('tap');haptic()}
+  resume=setTimeout(track,140);
+ }
+ pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=release;
+ pad.onclick=e=>{if(e.detail===0&&performance.now()-start>650)cmd('tap')};
+ const visibility=()=>{if(document.hidden){paused=true;held=null}track()};
+ document.addEventListener('visibilitychange',visibility);
+ closeAction=()=>{clearTimeout(resume);document.removeEventListener('visibilitychange',visibility);R.gyro(false,false,1);if(hub.connected)cmd('hide')};
+ cmd('center');track()
 }

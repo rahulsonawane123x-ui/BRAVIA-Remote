@@ -143,7 +143,7 @@ function features(id,el){
   else R.sleep(i);return hide()
  }
  switch(id){
- case 'center':return cmd('center');
+ case 'airOptions':return cmd('hold_options');case 'center':return cmd('center');
  case 'click':return cmd('tap');
  case 'order':editing=!editing;$('filter').value='';return listApps();
  case 'star':{let fav=pref('favorites',[]);save('favorites',fav.includes(selected.pkg)?fav.filter(k=>k!==selected.pkg):[...fav,selected.pkg]);hide();return listApps()}
