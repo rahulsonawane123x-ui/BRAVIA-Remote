@@ -59,6 +59,8 @@ public final class MainActivity extends Activity {
         private void ui(Runnable r){runOnUiThread(()->{if(web!=null)r.run();});}
         @JavascriptInterface public void request(String data){ui(()->link.request(data,""));}
         @JavascriptInterface public void upload(String base64){ui(()->link.request("{\"op\":\"upload\"}",base64));}
+        @JavascriptInterface public void listen(boolean on){link.listen(on);}
+        @JavascriptInterface public boolean listening(){return link.listening;}
         @JavascriptInterface public void move(float x,float y){link.move(x,y);}
         @JavascriptInterface public void gyro(boolean on,boolean pointer,float gain){
             ui(()->{tilt.cursor=pointer;tilt.speed=gain;tilt.hold(on);});

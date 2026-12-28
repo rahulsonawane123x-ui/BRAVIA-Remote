@@ -16,7 +16,7 @@ On home Wi-Fi enter BR2:hostname:secret in **Control from anywhere**. The paired
 
 ## Preview and ratings
 
-The camera opens a panel above the controls. Tap the camera to fold or reopen the picture during the same session. Stop sharing to end the session. Android asks for consent for each new capture. Protected content can be blank. Playback access is separate. The guide shows metadata supplied by the player, including ratings and scene notes when present. IMDb opens externally using the title identifier or a title search. No IMDb data is scraped.
+Preview opens a full-screen viewer. Start sharing on the TV, optionally with playback audio on Android 10 or newer. Audio requires recording permission and compatible media. Tap the picture to expand or restore it. Close ends sharing. Protected apps can block capture. Parental guide shows available metadata and local notes. IMDb opens externally. Wallpapers manages saved pictures and timed rotation.
 
 ## Everyday use
 

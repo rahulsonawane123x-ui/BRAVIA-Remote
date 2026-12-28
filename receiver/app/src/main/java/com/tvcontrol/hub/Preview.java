@@ -39,11 +39,11 @@ public class Preview extends Service {
         if(active!=null) c.stopService(new Intent(c,Preview.class));
     }
     static synchronized String command(Context c,String key,String action){
-        if("start".equals(action) && active==null && !blockControl()){
+        if(("start".equals(action)||"startAudio".equals(action)) && active==null && !blockControl()){
             owner=key; request=UUID.randomUUID().toString();
             deadline=SystemClock.elapsedRealtime()+45000;
             try{
-                c.startActivity(new Intent(c,ConsentActivity.class).putExtra("id",request)
+                c.startActivity(new Intent(c,ConsentActivity.class).putExtra("audio","startAudio".equals(action)&&Build.VERSION.SDK_INT>=29).putExtra("id",request)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             }catch(RuntimeException e){cancel(c);}
         }
@@ -66,6 +66,9 @@ public class Preview extends Service {
     private volatile long lastRead;
     private ImageReader reader;
     private MediaProjection projection;
+    private final PlaybackAudio sound=new PlaybackAudio();
+    static synchronized boolean audioReady(String key){return "live".equals(status(key))&&active.sound.ready();}
+    static synchronized PlaybackAudio audio(String key){return audioReady(key)?active.sound:null;}
     private VirtualDisplay display;
     private HandlerThread capture;
     private View shade;
@@ -103,6 +106,7 @@ public class Preview extends Service {
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,ui);
             synchronized(Preview.class){
                 if(!matches(intent) || display==null){stopSelf();return START_NOT_STICKY;}
+                if(Build.VERSION.SDK_INT>=29&&intent.getBooleanExtra("audio",false)&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==0)sound.start(projection);
                 active=this;
             }
             running=true; lastRead=SystemClock.elapsedRealtime();
@@ -156,6 +160,7 @@ public class Preview extends Service {
         running=false;ui.removeCallbacks(watchdog);dim(false);SonyControl.restoreLater(this);
         synchronized(Preview.class){active=null;owner=request="";}
         try{if(client!=null)client.close();}catch(IOException ignored){}
+        sound.stop();
         if(display!=null) display.release();
         if(reader!=null) reader.close();
         if(capture!=null) capture.quitSafely();

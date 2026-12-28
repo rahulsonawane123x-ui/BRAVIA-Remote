@@ -60,7 +60,7 @@ final class Link {
         serial.execute(()->poll(false));
     }
     void stop(){
-        active=false;generation++;connected=false;live=false;
+        listen(false);active=false;generation++;connected=false;live=false;
         Channel c=channel,f=frames;channel=null;frames=null;
         if(c!=null||f!=null)new Thread(()->{
             if(c!=null)c.close();
@@ -141,6 +141,29 @@ final class Link {
             emit(token,"linkState","{\"offline\":true}");
             if(!status)emit(token,"response","{\"error\":\"Connection interrupted. Try again.\"}");
         }
+    }
+    volatile boolean listening;
+    private volatile int soundId;
+    synchronized void listen(boolean on){
+        int id=++soundId,token=generation;
+        listening=on&&active&&live;
+        if(!listening)return;
+        new Thread(()->{
+            android.media.AudioTrack output=null;
+            try(Channel c=new Channel(prefs,true)){
+                int size=Math.max(9600,android.media.AudioTrack.getMinBufferSize(16000,4,2));
+                output=new android.media.AudioTrack(3,16000,4,2,size,android.media.AudioTrack.MODE_STREAM);
+                output.play();
+                JSONObject q=new JSONObject().put("op","audio");
+                while(live&&active&&id==soundId&&generation==token){
+                    byte[] bytes=c.call(q,null);if(bytes.length==0||id!=soundId)break;
+                    output.write(bytes,0,bytes.length);
+                }
+            }catch(Exception ignored){}finally{
+                if(output!=null)output.release();
+                synchronized(Link.this){if(id==soundId)listening=false;}
+            }
+        },"Preview audio").start();
     }
     private void stream(int token){
         try(Channel c=new Channel(prefs,true)){

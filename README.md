@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.5
+# BRAVIA Remote 3.6
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -13,7 +13,7 @@ See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.5.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.6.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
 4. On later visits, open the app within reach of the same Wi-Fi. It reconnects automatically and retries while the app is open. Your phone does not need a permanent foreground service.
@@ -25,10 +25,10 @@ Tap the TV name to rename the room, reconnect, request a new Google TV code or f
 ## Find your controls
 
 - **Remote** has a D-pad, volume and channel rockers, playback, Back, Home, Mute and Input. Tap the volume number for a slider. Use Type with a TV text field selected. Numbers closes after five seconds. Assistant opens the TV assistant. More includes HDMI inputs, Guide, playback, sleep and wake.
-- **Touchpad** uses swipes until pointer access is enabled. With access, slide to move, tap to click or hold for options. For **Gyro**, hold the pad and tilt the phone. Release to hide the pointer. Set the sensitivity under Appearance & controls.
+- **Touchpad** uses swipes until pointer access is enabled. With access, slide to move, tap to click or hold for options. Gyro uses the center button for click and hold. Set the sensitivity under Appearance & controls.
 - **Apps** lists launchable TV apps. Tap to launch or use the three dots for favorites, TV app info and locks. Edit changes the order. Without the receiver, this page has streaming shortcuts.
 - **Activity** shows today and the past seven days of foreground app use, excluding the home launcher and system UI. Daily limits use this same measure. The TV runs the sleep timer while connected to Link when you set it. The fallback phone timer needs Wi-Fi and can be delayed.
-- **Settings** includes appearance, vibration, alerts, wallpapers, live preview, TV permissions and family controls. The family PIN is separate from pairing. Enter the current PIN on the phone to change it. Unlocking an app on TV lasts 30 minutes. The 18+ warning is for CineJoy. Movie-by-movie parental guides are unavailable.
+- **Settings** includes appearance, vibration, alerts, wallpapers, live preview, TV permissions and family controls. The family PIN is separate from pairing. Enter the current PIN on the phone to change it. Unlocking an app on TV lasts 30 minutes. The 18+ warning is for CineJoy. The guide uses available playback metadata and personal notes. IMDb opens in a separate app or browser.
 - **Wallpapers** edits a phone photo at 1920 × 1080 with fill, fit, glass blur, rotation, zoom and repositioning. The TV stores the result for the compatible home launcher. You can also import accessible TV and USB folders, choose a photo, remove it, or set rotation, dimming and shuffle.
 - **Notifications** are optional. Android schedules background checks about every 15 minutes and may delay them. The app checks more often while open.
 
@@ -48,7 +48,7 @@ Only approve features you want. Keep the existing TV home accessibility service 
 
 ## Package details
 
-The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.5.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
+The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.6.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
 
 Both Gradle projects use the local Android debug certificate for development releases. Use your own signing setup before distribution. These are private, non-debuggable release builds. The projects use Android SDK 34, Java 17 and Gradle 8.9. To rebuild, configure the local SDK using ANDROID_HOME or local.properties, then run gradlew.bat assembleRelease in each project. The signing key is not in the source archive.
 
@@ -58,7 +58,7 @@ After Link connects, the remote shows missing TV permissions. Continue opens the
 
 ### Motion pointer
 
-With BRAVIA Link accessibility and display-over-apps access enabled, open Gyro and aim the top edge of the phone at the TV. Turn your wrist left or right and raise or lower the tip. Tap the large pad to select. Hold it for at least 350 ms to reposition your wrist without selecting. Center returns the cursor to the middle. Pause suspends tracking. Without pointer permission, Gyro uses directional key steps.
+Enable pointer access and toggle Gyro. Aim the phone, tap the center button to select or hold it for options. Turn both toggles off for normal D-pad input.
 
 Run the motion test from the phone folder with a JDK.
 

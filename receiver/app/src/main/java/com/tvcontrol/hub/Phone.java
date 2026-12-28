@@ -10,7 +10,7 @@ import org.json.*;
 
 final class Phone {
     static synchronized JSONObject state(Context c,String key) throws Exception {
-        JSONObject o=new JSONObject().put("preview",Preview.status(key));
+        JSONObject o=new JSONObject().put("preview",Preview.status(key)).put("audio",Preview.audioReady(key));
         o.put("guard",CursorGuardService.running!=null).put("overlay",android.provider.Settings.canDrawOverlays(c));
         SonyControl.refresh(c);
         o.put("sony",SonyControl.status()).put("channelKeys",SonyControl.supportsKeys());
@@ -47,4 +47,3 @@ final class Phone {
         if(a.get(Calendar.YEAR)!=b.get(Calendar.YEAR)||a.get(Calendar.DAY_OF_YEAR)!=b.get(Calendar.DAY_OF_YEAR)) event(c,"limit");
     }
 }
-

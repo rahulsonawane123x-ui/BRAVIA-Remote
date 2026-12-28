@@ -15,16 +15,16 @@
  <small class="footnote"><i data-i="lock"></i> Your TV is remembered on this phone.</small>
 </main>
 <div id="app" hidden>
-<header class="bar"><button class="device plain" data-action="device"><span class="box"><i data-i="tv"></i></span><span class="copy"><strong id="name">Living Room</strong><small id="connection"></small></span><i data-i="chevron"></i></button><div class="row"><button class="plain" aria-label="Live preview" data-action="preview" id="camera"><i data-i="screen"></i></button><button id="power" class="round" aria-label="Power" data-key="26"><i data-i="power"></i></button></div></header>
+<header class="bar"><button class="device plain" data-action="device"><span class="box"><i data-i="tv"></i></span><span class="copy"><strong id="name">Living Room</strong><small id="connection"></small></span><i data-i="chevron"></i></button><div class="row"><button id="power" class="round" aria-label="Power" data-key="26"><i data-i="power"></i></button></div></header>
 <div id="scroll">
  <div id="notice" hidden></div>
  <section id="remote">
   <div id="accessSetup" class="card stack inset" hidden></div>
   <div id="panel" class="card" hidden></div>
   <div class="player card bar"><span class="box sound" id="mediaIcon"><i data-i="sound"></i></span><div class="copy"><small id="source">Now playing</small><strong id="title">TV audio</strong><small id="adultWarning" hidden>18+ · Adults only</small></div><div class="transport"><button data-key="89" aria-label="Rewind"><i data-i="rewind"></i></button><button data-key="85" aria-label="Play or pause" id="play"><i data-i="play"></i></button><button data-key="90" aria-label="Fast forward"><i data-i="forward"></i></button></div></div>
-  <details id="guidePanel" class="card"><summary>Parental guide <span id="rating"></span></summary><p id="sceneList"></p><button data-action="guide" id="guideLink"></button></details>
-  <div class="seg"><button class="selected" data-action="directions"><i data-i="pad"></i>D-pad</button><button data-action="touch"><i data-i="hand"></i>Touchpad</button><button data-action="gyro"><i data-i="gyro"></i>Gyro</button></div>
-  <div class="deck">
+  <div class="bar" id="shortcuts"><button id="camera" data-action="preview"><i data-i="screen"></i>Preview</button><button id="guidePanel" data-action="showGuide">Parental guide <span id="rating"></span></button></div>
+  <div id="modes" class="grid2"><button data-action="touch" role="switch" aria-checked="false"><i data-i="hand"></i>Touchpad</button><button data-action="gyro" role="switch" aria-checked="false"><i data-i="gyro"></i>Gyro</button></div>
+  <div class="deck"><div id="padZone" hidden></div>
     <div class="rock"><button data-key="24" aria-label="Volume up"><i data-i="plus"></i></button><button id="vol" data-action="volume" aria-label="Adjust volume">VOL</button><button data-key="25" aria-label="Volume down"><i data-i="minus"></i></button></div>
     <div class="wheel"><button data-key="19" aria-label="Up" class="up"><i data-i="angle"></i></button><button data-key="20" aria-label="Down" class="down"><i data-i="chevron"></i></button><button data-key="21" aria-label="Left" class="left"><i data-i="backAngle"></i></button><button data-key="22" aria-label="Right" class="right"><i data-i="next"></i></button><button class="ok" data-key="23">OK</button></div>
     <div class="rock"><button data-key="166" aria-label="Channel up"><i data-i="angle"></i></button><button data-action="numbers">CH</button><button data-key="167" aria-label="Channel down"><i data-i="chevron"></i></button></div>
@@ -34,9 +34,9 @@
  </section>
  <section id="apps" hidden><div class="bar"><h1>TV apps</h1><button data-action="order" class="quiet" id="order">Edit</button></div><input id="filter" type="search" placeholder="Search apps" aria-label="Search apps"><div id="appList"></div></section>
  <section id="activity" hidden><h1>Activity</h1><div class="seg"><button class="selected" id="today" data-action="today">Today</button><button id="week" data-action="week">Last 7 days</button></div><div id="stats"></div><div class="card" id="timers"></div></section>
- <section id="settings" hidden><h1>Settings</h1><div id="groups"></div></section>
+ <section id="walls" hidden></section><section id="settings" hidden><h1>Settings</h1><div id="groups"></div></section>
 </div><nav id="nav" class="grid4"></nav>
 </div>
 <div id="cover" hidden><aside role="dialog" aria-modal="true" aria-labelledby="caption"><div class="bar"><h2 id="caption"></h2><button class="plain" aria-label="Close" data-action="close"><i data-i="close"></i></button></div><div id="content"></div></aside></div>
 <div id="toast" role="status" hidden></div>
-<script src="icons.js"></script><script src="remote.js"></script><script src="features.js"></script></body></html>
+<script src="icons.js"></script><script src="remote.js"></script><script src="features.js"></script><script src="studio.js"></script></body></html>

@@ -476,6 +476,12 @@ public class HubService extends Service {
                         new Thread(()->Relay.copy(google,s),"Remote return").start();
                         Relay.copy(s,google);return;
                     }
+                }else if("audio".equals(op)){
+                    PlaybackAudio sound=Preview.audio(key);
+                    byte[] dataAudio=sound==null?null:sound.read();
+                    out.writeInt(dataAudio==null?0:dataAudio.length);
+                    if(dataAudio!=null)out.write(dataAudio);
+                    out.flush();continue;
                 }else if("frame".equals(op)){
                     byte[] frame=Preview.frame(key);
                     out.writeInt(frame==null?0:frame.length);
