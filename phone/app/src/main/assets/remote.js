@@ -76,7 +76,7 @@ function render(){
  $('connection').classList.toggle('online',ready());
  const name=hub.apps?.find(a=>a.pkg===tv.app)?.name||friendly[tv.app]||'TV audio';
  $('source').textContent=hub.title?(hub.source||name):'Now playing';
- $('title').textContent=hub.title||name;renderGuide();
+ $('title').textContent=hub.title||name;renderGuide();renderAccess();
  const playingIcon=iconCache[tv.app];$('mediaIcon').innerHTML=playingIcon?appImage({pkg:tv.app}):icon('sound');
  $('play').innerHTML=icon(hub.title?hub.playing?'pause':'resume':'play');
  $('camera').classList.toggle('live',hub.preview==='live');
@@ -94,7 +94,7 @@ function render(){
 window.receive=data=>{
  let prev=tv.phase;tv=data;
  if(!ready())hub={};
- if(data.phase==='search'&&prev!=='search'){if(prev)for(const k of ['nickname','order','favorites','notices','sonyNumbers','dismissLink'])localStorage.removeItem(k);iconCache={};requested.clear();hide();page('remote')}
+ if(data.phase==='search'&&prev!=='search'){if(prev)for(const k of ['nickname','order','favorites','notices','sonyNumbers','accessReviewed','dismissLink'])localStorage.removeItem(k);iconCache={};requested.clear();hide();page('remote')}
  render();
  if(data.phase==='code'&&prev!=='code')$('code').focus();
 };

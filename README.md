@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.3
+# BRAVIA Remote 3.4
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -13,7 +13,7 @@ See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.3.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.4.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
 4. On later visits, open the app within reach of the same Wi-Fi. It reconnects automatically and retries while the app is open. Your phone does not need a permanent foreground service.
@@ -48,6 +48,10 @@ Only approve features you want. Keep the existing TV home accessibility service 
 
 ## Package details
 
-The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.3.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
+The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.4.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
 
 Both Gradle projects use the local Android debug certificate for development releases. Use your own signing setup before distribution. These are private, non-debuggable release builds. The projects use Android SDK 34, Java 17 and Gradle 8.9. To rebuild, configure the local SDK using ANDROID_HOME or local.properties, then run gradlew.bat assembleRelease in each project. The signing key is not in the source archive.
+
+### Permission setup
+
+After Link connects, the remote shows missing TV permissions. Continue opens the relevant TV screen. Approve the requested access there, then continue on the phone. Later hides the card. Reopen it in Settings → TV permissions. Pairing never grants special Android access. Every new screen capture needs consent.

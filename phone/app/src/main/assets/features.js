@@ -48,15 +48,40 @@ function settings(){
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
  group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.1</small>');
 }
-const permissionList=()=>[
+const grantsForTV=()=>[
  ['guard','Pointer & app locks','Accessibility',hub.guard],
  ['overlay','Show the pointer','Display over other apps',hub.overlay],
  ['usage','Viewing activity','Usage access',hub.usage],
  ['media','Now playing','Notification access',hub.access],
  ['photos','Import TV photos','Photos and videos',hub.photos]
-].map(([k,t,s,on])=>item('permission-'+k,on?'check':'settings',t,on?'Allowed':s)).join('');
+];
+let pendingAccess="";
+function permissionList(){
+ if(!hub.connected)return "<p>Waiting for BRAVIA Link…</p>";
+ const list=grantsForTV(),left=list.filter(row=>!row[3]);
+ return (left.length?button("setupNext","Set up remaining access ("+left.length+")","main wide"):"<p>All five TV permissions are active.</p>")+
+ list.map(([k,t,s,on])=>on?'<div class="item">'+icon("check")+'<span class="copy"><strong>'+esc(t)+'</strong><small>Allowed</small></span></div>':item("permission-"+k,"settings",t,s)).join("");
+}
+function renderAccess(){
+ const card=$("accessSetup");
+ card.hidden=true;
+ if(!hub.connected||!ready())return;
+ const list=grantsForTV(),left=list.filter(row=>!row[3]);
+ if(!left.length){
+   if(pendingAccess)toast("TV setup complete");
+   pendingAccess="";if(!pref("accessReviewed"))save("accessReviewed",true);return;
+ }
+ if(pref("accessReviewed")&&!pendingAccess)return;
+ const current=left.find(row=>row[0]===pendingAccess);
+ if(!current)pendingAccess="";
+ const [key,title,where]=current||left[0];
+ card.hidden=false;
+ const guidance=key==="photos"?"Choose full photo access on the TV to import folders.":"On the TV, open "+where+" and enable BRAVIA Link.";
+ setHTML("accessSetup","<small>TV setup · "+(list.length-left.length)+" of "+list.length+" allowed</small><strong>"+esc(title)+"</strong><small>"+esc(current?guidance:"Approve once on the TV. Your remote works while you set up.")+"</small>"+
+ '<div class="grid2">'+button("permission-"+key,current?"Reopen settings":"Continue","main")+button("finishAccess","Later","quiet")+"</div>"+button("permissions","Review permissions","quiet"));
+}
 function refreshSheet(){
- if(sheet==='permissions'&&$('grants')&&hub.connected)setHTML('grants',permissionList());
+ if(sheet==='permissions'&&$('grants'))setHTML('grants',permissionList());
  if(sheet==='sony'&&$('sonyState'))$('sonyState').textContent=hub.sony||'Checking…';
  if(!$('frame'))return;
  const live=hub.preview==='live',wait=hub.preview==='waiting';
@@ -101,7 +126,14 @@ function features(id,el){
   const j=i+(kind==='up'?-1:1);if(j<0||j>=ordered.length)return;
   [ordered[i],ordered[j]]=[ordered[j],ordered[i]];save('order',ordered.map(x=>x.pkg));return listApps()
  }
- if(kind==='permission'){req('settings',{action:val});return toast('Choose BRAVIA Link on the TV.')}
+ if(id==="finishAccess"){save("accessReviewed",true);pendingAccess="";return renderAccess()}
+ if(id==="setupNext"||kind==="permission"){
+  if(!hub.connected)return toast("Waiting for BRAVIA Link");
+  const row=grantsForTV().find(r=>!r[3]&&(id==="setupNext"||r[0]===val));
+  if(!row)return toast("Already allowed");
+  pendingAccess=row[0];save("accessReviewed",false);hide();page("remote");renderAccess();
+  return req("settings",{action:pendingAccess})
+ }
  if(kind==='removePhoto'){pictureName=hub.images[i];if(pictureName)return features('deletePhoto',el);return} if(kind==='photo'){
   pictureName=hub.images[i];const src=$('thumb'+i).getAttribute('src');
   return show(id,'Saved wallpaper',(src?'<img class="thumb" src="'+src+'" alt="Saved wallpaper">':'')+button('applyPhoto','Use on TV','main')+button('deletePhoto','Remove wallpaper','danger'))
@@ -146,7 +178,7 @@ function features(id,el){
  case 'alerts':return show(id,'TV notifications','<p>Alerts arrive on this phone. Background checks run about every 15 minutes on Wi-Fi and can be delayed by Android.</p><div class="card">'+notices.map((n,i)=>check(n,['TV wakes up','Locked app opens','Sleep timer ends','Daily limit reached'][i],pref('notices',[])[i])).join('')+'</div>'+button('saveAlerts','Save notifications','main')+button('testAlert','Send test notification','quiet'));
  case 'saveAlerts':{const v=notices.map(n=>$(n).checked);save('notices',v);R.notices(...v);return hide()}
  case 'testAlert':return R.test();
- case 'permissions':show(id,'TV permissions','<p>Choose what you need. Android asks you to approve each permission on the TV.</p><div class="card" id="grants"></div>');return refreshSheet();
+ case 'permissions':show(id,'TV permissions','<p>Only missing permissions need approval. Android asks separately for each new screen sharing session. Phone alerts are optional under TV notifications.</p><div class="card" id="grants"></div>');return refreshSheet();
  case 'sony':show(id,'Sony picture controls','<p>Optional for Picture Off during preview. If you use Sony IP control, enter the pre-shared key set on the TV. This does not change pairing.</p><small id="sonyState">'+esc(hub.sony)+'</small><input type="password" id="psk" maxlength="128" placeholder="Sony pre-shared key" autocomplete="off">'+button('sonySave','Save and check','main')+button('sonyForget','Forget Sony key','danger')+(hub.channelKeys?check('sonyNumbers','Use Sony channel keys',pref('sonyNumbers')):''));if($('sonyNumbers'))$('sonyNumbers').onchange=e=>save('sonyNumbers',e.target.checked);return;
  case 'sonySave':case 'sonyForget':if(id==='sonySave'&&!$('psk').value)return toast('Enter your Sony key');req('sony',{arg:id==='sonySave'?$('psk').value:''});$('psk').value='';return;
  case 'family':return family();
