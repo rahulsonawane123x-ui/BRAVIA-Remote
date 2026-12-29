@@ -18,6 +18,34 @@ A saved address alone does not confirm reachability. If the test fails, check bo
 
 If the TV is showing its screensaver, try **Back** once. **More → Wake** is for standby and may have no effect if Android already considers the screen on.
 
+## Wake from anywhere
+
+Update both apps to 3.14 or later and wait for BRAVIA Link to connect. Open **Settings → Control from anywhere → Enable remote wake**. The TV remembers this setting for the approved phone. The screen can be off while the receiver keeps the TV available.
+
+**Restricted** means Android can suspend the receiver in standby. Choose **Open TV energy settings** to check the available options. When supported, select **Increased → Always connected** and try the test below. Some TV firmware reserves standby networking for built-in services. [Android documents these restrictions](https://developer.android.com/reference/android/os/PowerManager#isLowPowerStandbyEnabled()). A successful connection right after pressing Power does not prove the TV stays reachable later.
+
+On the tested Android 14 BRAVIA, Always connected still applied Android Low Power Standby to Link. An owner-approved change to the TV-wide Low Power Standby setting was also needed. This setting affects other running TV apps and may increase standby energy use. The APK does not change system policy. A TV firmware update, reboot or energy-mode change may restore the restriction. Recheck the phone’s standby status before relying on remote wake.
+
+For an owner administering that model over an already authorized ADB connection, read the original value with `adb shell settings get global low_power_standby_enabled`. On the tested firmware, `adb shell settings put global low_power_standby_enabled 0` disabled the restriction. Restore a previous value of 1 with `adb shell settings put global low_power_standby_enabled 1`. If the original value was absent, restore the default with `adb shell settings delete global low_power_standby_enabled`. The TV’s Energy Modes menu is separate. No ADB session needs to stay connected during use.
+
+BRAVIA Link requests processor time and, on Wi-Fi, keeps the radio active while the display is off. This consumes extra electricity. Link releases those requests when the TV becomes interactive, the service stops, the phone is unlinked or you select **Turn off remote wake**. Use that switch before turning off remote access if you want the lowest standby consumption. Pausing the phone connection alone leaves standby access enabled.
+
+To test with no PC or relay, use mobile data with phone Wi-Fi off. Press **Power** once. Wait for **Standby**, close the phone app and wait several minutes. Reopen it, wait for **Standby** and press **Power** once more. Check that the screen lights up. If the phone already shows **Connected remotely**, check the TV before pressing Power again.
+
+The TV needs mains power, a running receiver and a working network path. If the TV shuts down networking despite the setting, the app cannot wake it over the internet. Use the physical remote to bring it back online. A power cut, forced system shutdown or change of internet address can interrupt access.
+
+### Deep turnoff
+
+Open **More → Power options → Deep turnoff** or hold **Power**. Confirm only when someone can turn the TV on nearby. BRAVIA Link releases its standby requests for this sleep cycle and the phone sends Sleep. Android and the TV firmware control the processor and network shutdown. Other TV services can keep them active. This option never disables Wi-Fi or clears your paired device.
+
+After the TV wakes, the stored remote wake preference applies again. Leave BRAVIA Remote open to retry automatically or reopen it later. **Pause connection** stops automatic reconnect until you select **Resume**.
+
+### Nearby infrared power
+
+On a phone with a compatible emitter, open **More → Power options → Infrared power**. Point the top of the phone at the powered TV and tap **Send power on**. If it stays off, try **Toggle TV power** once. Toggle can switch a TV off. An infrared command has no network acknowledgment. The phone checks the saved TV over the network independently.
+
+The phone sends Sony SIRC-12 TV commands. The optional emitter uses [Android ConsumerIrManager](https://developer.android.com/reference/android/hardware/ConsumerIrManager) and [Sony-compatible infrared timing](https://arduino-irremote.github.io/Arduino-IRremote/ir__Sony_8hpp_source.html). A local infrared signal requires line of sight. A distant phone cannot deliver it over mobile data to a TV with no live network connection.
+
 ## Access controls
 
 **Turn off remote access** stops the phone using its saved remote route. **Forget TV** removes the paired profile. Older helper and relay routes remain compatible with existing profiles, but this version does not ask for setup codes.

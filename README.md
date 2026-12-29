@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.12
+# BRAVIA Remote 3.14
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -13,12 +13,16 @@ See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.12.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.14.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
 4. Open the app again on home Wi-Fi or mobile data. A saved TV reconnects automatically when reachable. Use **Settings → Control from anywhere → Test mobile data** to try the remote on your carrier before leaving home.
 
 If the TV does not appear, use **Enter address**. Check the TV’s current address in Network settings. Avoid guest Wi-Fi or isolated networks. A TV in deep standby might need its physical power button.
+
+To keep a compatible TV reachable with its screen off, open **Settings → Control from anywhere → Enable remote wake** while the TV is on. This optional feature uses more electricity in standby. See [Wake from anywhere](REMOTE.md#wake-from-anywhere) for limitations and a test you can run before leaving home.
+
+Hold **Power** or open **More → Power options** for standby, one-cycle **Deep turnoff**, and infrared power on phones that support it. Deep turnoff lets Android suspend the TV and its network. When the network is offline, only nearby controls can wake the TV.
 
 Tap the TV name to rename the room, reconnect, request a new Google TV code or forget the TV. Forgetting deletes this phone's pairing key. When BRAVIA Link is online it also disconnects the phone at the receiver. Google TV manages its own list of paired devices.
 
@@ -48,7 +52,7 @@ Only approve features you want. Keep the existing TV home accessibility service 
 
 ## Package details
 
-The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.11.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
+The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.14.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
 
 Both Gradle projects use the local Android debug certificate for development releases. Use your own signing setup before distribution. These are private, non-debuggable release builds. The projects use Android SDK 34, Java 17 and Gradle 8.9. To rebuild, configure the local SDK using ANDROID_HOME or local.properties, then run gradlew.bat :app:assembleRelease from phone. The build includes the receiver project and bundles its signed release inside the phone APK. The signing key is not in the source archive.
 

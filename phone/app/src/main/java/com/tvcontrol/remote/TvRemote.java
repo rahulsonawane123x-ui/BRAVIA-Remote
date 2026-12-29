@@ -114,7 +114,9 @@ final class TvRemote {
             main.post(()->{
                 busy=false;
                 if(helper.isShutdown()||!owner.equals(prefs.getString("alias","")))return;
-                if(!ok){activity.notifyUser("Cannot reach the TV or relay. Set up on home Wi-Fi with Link connected.");return;}
+                if(!ok){
+                    activity.notifyUser(wake&&code.startsWith("IP6:")?"TV unreachable. It may be offline or in deep standby.":"Cannot reach the TV or relay. Check the TV network.");return;
+                }
                 if(!wake)prefs.edit().putString("homeRoute",code).apply();
                 activity.notifyUser(wake?"Wake request sent. Waiting for the TV…":code.isEmpty()?"Remote access removed":"Remote access configured");
                 activity.emit("routeSaved","true");render();
@@ -167,7 +169,7 @@ final class TvRemote {
     void render(){
         try{
             JSONObject state=new JSONObject().put("phase",phase).put("name",name).put("saved",saved())
-                .put("trial",activity.trial()!=null).put("linkOnly",linkOnly)
+                .put("trial",activity.trial()!=null).put("linkOnly",linkOnly).put("unreachable",misses>0)
                 .put("direct",HomeRoute.code(prefs).startsWith("IP6:")).put("away",HomeRoute.enabled(prefs)).put("viaHome",prefs.getBoolean("viaHome",false)).put("timer",SleepTimer.time(activity)).put("error",problem).put("app",app).put("volume",volume).put("muted",muted).put("awake",awake);
             JSONArray list=new JSONArray();
             for(Map.Entry<String,String> item:nearby.entrySet()){

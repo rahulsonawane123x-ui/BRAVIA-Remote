@@ -21,6 +21,14 @@ public final class MainActivity extends Activity {
     final Transfer transfer=new Transfer(this);
     private final SceneGuide scenes=new SceneGuide(this);
     private String pickerPin="";
+    private long lastInfrared;
+    private final java.util.concurrent.ExecutorService irWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private android.hardware.ConsumerIrManager infrared(){
+        try{
+            android.hardware.ConsumerIrManager ir=getSystemService(android.hardware.ConsumerIrManager.class);
+            return ir!=null&&ir.hasIrEmitter()?ir:null;
+        }catch(RuntimeException unsupported){return null;}
+    }
     private ValueCallback<android.net.Uri[]> photo;
     void emit(String method,String json){if(web!=null)web.evaluateJavascript("window."+method+"&&window."+method+"("+json+")",null);}
     void forgetLocal(){WatchJob.schedule(this,false);getSharedPreferences("remote",0).edit().clear().apply();tv.forget();}
@@ -61,6 +69,20 @@ public final class MainActivity extends Activity {
     void update(String json){if(web!=null)web.evaluateJavascript("window.receive&&window.receive("+json+")",null);}
     void notifyUser(String text){if(web!=null)web.evaluateJavascript("window.toast&&window.toast("+JSONObject.quote(text)+")",null);}
     public final class Controls {
+        @JavascriptInterface public boolean hasInfrared(){return infrared()!=null;}
+        @JavascriptInterface public void infraredPower(boolean toggle){ui(()->{
+            long now=SystemClock.elapsedRealtime();
+            if(!hasWindowFocus()||now-lastInfrared<1800)return;
+            android.hardware.ConsumerIrManager ir=infrared();
+            if(ir==null){notifyUser("Infrared is unavailable on this phone.");return;}
+            lastInfrared=now;
+            irWorker.execute(()->{
+                try{
+                    ir.transmit(SonyInfrared.HZ,SonyInfrared.power(toggle));
+                    ui(()->notifyUser("Infrared sent. Check the TV screen."));
+                }catch(RuntimeException error){ui(()->notifyUser("The phone couldn’t send infrared. Use the physical remote."));}
+            });
+        });}
         @JavascriptInterface public void testMobile(){ui(()->{
             if(mobileCheck!=null)return;
             mobileCheck=new MobileCheck(MainActivity.this,tv);
@@ -159,6 +181,7 @@ public final class MainActivity extends Activity {
         tilt.hold(false);link.stop();tv.pause();super.onPause();
     }
     @Override protected void onDestroy(){
+        irWorker.shutdownNow();
         endTrial();installer.stop();transfer.cancel();link.destroy();tv.destroy();web.removeJavascriptInterface("Remote");web.destroy();web=null;super.onDestroy();
     }
 }

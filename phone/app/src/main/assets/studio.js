@@ -114,12 +114,12 @@ function installerVersion(){
  const version=hub.connected?hub.linkVersion:'';
  $('installedLink').textContent=version?'Connected · BRAVIA Link '+version:hub.connected?'Earlier receiver · Use the browser link once':'First install · Use the browser link';
  $('sendLink').hidden=!version;
- $('sendLink').textContent=version==='3.11'?'Reinstall 3.11':'Update from phone';
+ $('sendLink').textContent=version==='3.14'?'Reinstall 3.14':'Update from phone';
  $('openLink').hidden=!ready()||!$('linkAddress').textContent;
 }
 function installerSheet(){
  show('installer','TV receiver',
-  '<div class="card inset"><small>Included with this phone app</small><h2>BRAVIA Link 3.11</h2><p id="installedLink"></p><button class="main wide" id="sendLink" hidden>Update from phone</button></div>'+
+  '<div class="card inset"><small>Included with this phone app</small><h2>BRAVIA Link 3.14</h2><p id="installedLink"></p><button class="main wide" id="sendLink" hidden>Update from phone</button></div>'+
   '<strong>Install over home Wi-Fi</strong><small>Use only on trusted Wi-Fi. This temporary HTTP link shares the receiver APK alone. Do not uninstall the existing receiver.</small>'+
   '<button id="hostLink">Create 5-minute link</button><strong id="linkAddress" style="overflow-wrap:anywhere"></strong><button id="openLink" class="main" hidden>Open on TV</button><p aria-live="polite" id="linkStatus"></p>'+
   '<small>Enter the link manually if the TV does not open it. Choose Download receiver, open the APK and review Android’s prompt. After installation, choose Start installed receiver in the TV browser if needed. Close this sheet to stop sharing.</small>');

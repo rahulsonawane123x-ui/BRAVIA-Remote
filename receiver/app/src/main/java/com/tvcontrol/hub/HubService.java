@@ -50,8 +50,10 @@ public class HubService extends Service {
 
     private static final String CH_ID = "tv_control_hub";
 
+    private NetworkStandby standby;
     private final android.content.BroadcastReceiver screenEvents=new android.content.BroadcastReceiver(){
         @Override public void onReceive(Context c,Intent event){
+            standby.screenChanged(Intent.ACTION_SCREEN_ON.equals(event.getAction()));
             if(Intent.ACTION_SCREEN_ON.equals(event.getAction())) Phone.event(c,"wake");
         }
     };
@@ -88,7 +90,10 @@ public class HubService extends Service {
     public void onCreate() {
         super.onCreate();
         startForegroundCompat();
-        registerReceiver(screenEvents,new android.content.IntentFilter(Intent.ACTION_SCREEN_ON));
+        standby=new NetworkStandby(this,main);
+        android.content.IntentFilter screens=new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
+        screens.addAction(Intent.ACTION_SCREEN_OFF);
+        registerReceiver(screenEvents,screens);
         SonyControl.refresh(this);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         DisplayMetrics dm = new DisplayMetrics();
@@ -542,6 +547,7 @@ public class HubService extends Service {
         switch(op){
             case "state":case "link":return state(key,q.optBoolean("stats"));
             case "unlink":
+                standby.set(key,false);
                 relay.start("");HubPrefs.prefs(this).edit().remove("relay").apply();
                 Preview.cancel(this);hideCursor();HubPrefs.prefs(this).edit().remove("owner3").apply();break;
             case "command":
@@ -553,6 +559,12 @@ public class HubService extends Service {
                 HubPrefs.prefs(this).edit().putString("relay",route).apply();
                 relay.start(route);
                 return out.put("accepted",true);
+            case "standbyAccess":
+                if(!standby.set(key,q.getBoolean("on")))return out.put("error","Could not save standby access.");
+                return out.put("standbyAccess",standby.enabled());
+            case "deepOff":
+                if(!standby.armDeepSleep(key))return out.put("error","The TV must be on to request deep standby.");
+                return out.put("armed",true);
             case "wake":
                 android.os.PowerManager power=getSystemService(android.os.PowerManager.class);
                 if(!power.isInteractive())power.newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK|android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP,"BRAVIA:RemoteWake").acquire(5000);
@@ -575,6 +587,7 @@ public class HubService extends Service {
             case "settings":
                 Intent i;
                 switch(action){
+                    case "energy":i=new Intent("com.google.android.tv.settings.energymodes").setPackage("com.android.tv.settings");break;
                     case "guard":i=new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);break;
                     case "usage":i=new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);break;
                     case "overlay":i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));break;
@@ -715,6 +728,7 @@ public class HubService extends Service {
     }
     private JSONObject state(String key,boolean details)throws Exception{
         JSONObject o=Phone.state(this,key).put("connected",true).put("linkVersion",getPackageManager().getPackageInfo(getPackageName(),0).versionName).put("direct",directAddress());
+        o.put("standbyAccess",standby.enabled()).put("standbyRestricted",standby.restricted()).put("canDeepOff",true);
         o.put("wp_on",HubPrefs.enabled(this)).put("wp_rot",HubPrefs.rotationMinutes(this))
             .put("wp_dim",HubPrefs.dimPercent(this)).put("wp_shuf",HubPrefs.shuffle(this))
             .put("folder",HubPrefs.sourceFolder(this)).put("photos",checkSelfPermission(Photos.permission())==0);
@@ -738,6 +752,7 @@ public class HubService extends Service {
         relay.start("");
         if(beacon!=null)beacon.stop();
         unregisterReceiver(screenEvents);
+        standby.close();
         Preview.cancel(this);
         main.removeCallbacks(timerTick);
         hideCursor();

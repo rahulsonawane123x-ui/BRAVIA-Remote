@@ -47,7 +47,7 @@ function activity(){
 function settings(){
  setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('installer','tv','Install or update receiver',hub.linkVersion?'BRAVIA Link '+hub.linkVersion:'From this phone')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic · Wi-Fi and mobile data':'Use home Wi-Fi to enable')+item('permissions','check','TV permissions')+(hub.panel||hub.channelKeys?item('sony','screen','Sony picture controls','Connected automatically'):''))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
- group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.12</small>');
+ group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.14</small>');
 }
 const grantsForTV=()=>[
  ['guard','Pointer & app locks','Accessibility',hub.guard],
@@ -82,6 +82,7 @@ function renderAccess(){
  '<div class="grid2">'+button("permission-"+key,current?"Reopen settings":"Continue","main")+button("finishAccess","Later","quiet")+"</div>"+button("permissions","Review permissions","quiet"));
 }
 function refreshSheet(){
+ if(sheet==='away'&&$('standbyOptions'))renderStandbyOptions();
  if(sheet==="installer")installerVersion();
  if(sheet==='permissions'&&$('grants'))setHTML('grants',permissionList());
  if(sheet==='sony'&&$('sonyState'))$('sonyState').textContent=hub.sony||'Checking…';
@@ -154,16 +155,42 @@ function features(id,el){
  case 'away':
   show(id,'Control from anywhere',
    '<div class="card inset"><strong>'+(tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic connection':'Home Wi-Fi only')+'</strong><p>'+(tv.away?'Your saved phone connects to the TV over Wi-Fi or mobile data. Keep the TV online. If your home address changes, open this app at home to refresh it.':'Connect BRAVIA Link at home to save a direct route. No extra code is needed.')+'</p></div>'+
-   (tv.trial?button('stopMobile','End mobile test','main wide'):tv.direct?button('testMobile','Test mobile data','main wide')+'<small id="mobileResult" aria-live="polite">Try the remote over mobile data for two minutes. Wi-Fi stays on. Data charges may apply.</small>':'')+
+   '<div id="standbyOptions"></div>'+
+   (tv.trial?button('stopMobile','End mobile test','main wide'):tv.direct?button('testMobile','Test mobile data','main wide')+'<small id="mobileResult" aria-live="polite">Try the remote over mobile data for two minutes. Data charges may apply.</small>':'')+
    (hub.direct&&!tv.direct&&!tv.away?button('directTV','Enable mobile access','main'):'')+
    (tv.away?button('wakeTV','Wake TV','','power')+button('removeHome','Turn off remote access','quiet'):''));
+  renderStandbyOptions();
   window.routeSaved=()=>{if(sheet==='away')hide()};return;
+ case 'enableStandby':case 'disableStandby':
+  if(!hub.connected||typeof hub.standbyAccess!=='boolean')return toast('Wait for BRAVIA Link to connect.');
+  el.disabled=true;el.textContent='Saving…';req('standbyAccess',{on:id==='enableStandby'});return;
  case 'pauseLink':hide();return R.disconnect(tv.phase!=='paused');
  case 'testMobile':el.disabled=true;$('mobileResult').textContent='Testing the paired TV over mobile data…';R.testMobile();return;
  case 'stopMobile':hide();return R.stopMobile();
  case 'directTV':if(hub.direct)return R.route('IP6:'+hub.direct);return;
  case 'removeHome':hide();return R.route('');
  case 'wakeTV':if(tv.phase==='paused')return toast('Resume the connection first.');return R.wake();
+ case 'powerOptions':return show(id,'Power options',
+  (tv.phase==='paused'?button('pauseLink','Resume connection','main wide'):
+   ready()&&tv.awake!==false?item('normalOff','power','Standby','Turn the screen off and keep remote wake available when supported.'):
+   button('tryWake','Wake over internet','main wide','power'))+
+  (ready()&&tv.awake!==false?item('deepOff','timer','Deep turnoff','Allow the TV to sleep until you turn it on nearby.'):'')+
+  (hasIR?item('irOptions','brand','Infrared power','Nearby only. Point the top of the phone at the TV.'):'')+
+  item('away','tv','Wake from anywhere','Standby and mobile data settings'));
+ case 'normalOff':hide();if(ready()&&tv.awake!==false)send(223);return;
+ case 'tryWake':hide();if(tv.phase!=='paused')R.wake();return;
+ case 'irOptions':return show(id,'Infrared power','<p>Point the top of your phone at the Sony TV. Keep the path clear. This works nearby without Wi-Fi.</p>'+
+  button('irOn','Send power on','main wide','power')+'<small>If the TV ignores Power on, try the physical remote’s toggle. It can also switch a TV off.</small>'+button('irToggle','Toggle TV power','quiet'));
+ case 'irOn':case 'irToggle':if(hasIR){R.infraredPower(id==='irToggle');hide()}return;
+ case 'deepOff':
+  if(!hub.connected)return toast('Wait for BRAVIA Link to connect.');
+  if(!hub.canDeepOff)return show(id,'Update BRAVIA Link',button('installer','Update receiver','main wide'));
+  return show(id,'Deep turnoff','<p>Release remote wake for this sleep cycle. The TV decides when its processor and network sleep. Once offline, it can’t wake over cellular.</p><p>Use the physical remote or nearby infrared to turn it back on. Your pairing stays saved.</p>'+
+   button('confirmDeep','Deep turnoff now','danger wide')+button('close','Cancel','quiet'));
+ case 'confirmDeep':
+  if(!ready()||tv.awake===false||!hub.connected)return toast('Wait for the TV to be on and connected.');
+  el.disabled=true;deepUntil=Date.now()+8000;return req('deepOff');
+ case 'energyMode':hide();page('remote');return req('settings',{action:'energy'});
 
  case 'device':return show(id,'Your TV',`<div class="row"><span class="box">${icon('tv')}</span><div><strong>${esc(tv.name)}</strong><small>${hub.connected?'Google TV and BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting automatically'}</small></div></div><p>Your pairing stays saved when the network changes. Set up Control from anywhere for mobile data.</p><label>Room name<input maxlength="32" id="nickname" value="${esc(pref('nickname','')||tv.name)}"></label>`+
  button('rename','Save name','main')+(!hub.connected&&ready()?button('link','Connect BRAVIA Link'):'')+button('away','Control from anywhere')+button('pauseLink',tv.phase==='paused'?'Resume connection':'Pause connection')+button('rescan','Reconnect')+button('resetPair','Pair again with a new code')+button('forget','Forget TV','danger'));
@@ -223,14 +250,34 @@ function features(id,el){
  case 'beginLive':case 'dimLive':case 'restore':case 'offLive':return req('preview',{action:({beginLive:'start',dimLive:'dim',restore:'restore',offLive:'off'})[id]})
  }
 }
-let powerUntil=0;
+function renderStandbyOptions(){
+ const panel=$('standbyOptions');
+ if(!panel)return;
+ if(!hub.connected)return setHTML('standbyOptions','<p>Turn on the TV and connect BRAVIA Link to manage standby.</p>');
+ if(typeof hub.standbyAccess!=='boolean')return setHTML('standbyOptions',button('installer','Update Link for remote wake','quiet'));
+ const on=hub.standbyAccess,limited=on&&hub.standbyRestricted;
+ setHTML('standbyOptions','<div class="card inset"><strong>Wake from anywhere · '+(limited?'Restricted':on?'On':'Off')+'</strong><p>Keep the TV processor and network active while the screen is off. This uses more electricity in standby.</p>'+
+  (limited?'<p>TV energy settings restrict Link in standby. Check Always connected and test wake after a few minutes.</p>'+button('energyMode','Open TV energy settings','quiet'):'')+
+  (on?button('disableStandby','Turn off remote wake','quiet'):button('enableStandby','Enable remote wake','main wide'))+'</div>');
+}
+let powerUntil=0,deepUntil=0;
 window.response=r=>{
+ if(r.op==='deepOff'&&!r.error){
+  if(!r.armed||Date.now()>deepUntil||sheet!=='deepOff'||!ready()||tv.awake===false)return toast('Deep turnoff cancelled.');
+  deepUntil=0;hide();send(223);return;
+ }
+ if(r.op==='standbyAccess'&&!r.error){
+  hub.standbyAccess=r.standbyAccess;renderStandbyOptions();
+  return toast(r.standbyAccess?'Remote wake enabled':'Remote wake off');
+ }
  if(r.op==='standby'&&!r.error){
     if(r.stillOn&&tv.linkOnly)return toast('Standby needs Google TV or TV accessibility.');
     if(r.stillOn&&ready()&&tv.awake!==false&&Date.now()<powerUntil)send(26);
     return
  }
  if(r.error){
+  if(sheet==='away'){if($('standbyOptions'))$('standbyOptions')._html=null;renderStandbyOptions()}
+  if(sheet==='deepOff')hide();
   if($('apply'))$('apply').disabled=false;
   const b=document.querySelector('[data-action=import]');if(b){b.disabled=false;b.textContent='Import photos'}
   return toast(r.error)
