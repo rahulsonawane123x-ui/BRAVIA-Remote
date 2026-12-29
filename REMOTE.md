@@ -20,7 +20,7 @@ If the TV is showing its screensaver, try **Back** once. **More → Wake** is fo
 
 ## Wake from anywhere
 
-Update both apps to 3.14 or later and wait for BRAVIA Link to connect. Open **Settings → Control from anywhere → Enable remote wake**. The TV remembers this setting for the approved phone. The screen can be off while the receiver keeps the TV available.
+Use BRAVIA Remote 3.15 or later with BRAVIA Link 3.14 or later. Wait for BRAVIA Link to connect. Open **Settings → Control from anywhere → Enable remote wake**. The TV remembers this setting for the approved phone. The screen can be off while the receiver keeps the TV available.
 
 **Restricted** means Android can suspend the receiver in standby. Choose **Open TV energy settings** to check the available options. When supported, select **Increased → Always connected** and try the test below. Some TV firmware reserves standby networking for built-in services. [Android documents these restrictions](https://developer.android.com/reference/android/os/PowerManager#isLowPowerStandbyEnabled()). A successful connection right after pressing Power does not prove the TV stays reachable later.
 
@@ -36,13 +36,13 @@ The TV needs mains power, a running receiver and a working network path. If the 
 
 ### Deep turnoff
 
-Open **More → Power options → Deep turnoff** or hold **Power**. Confirm only when someone can turn the TV on nearby. BRAVIA Link releases its standby requests for this sleep cycle and the phone sends Sleep. Android and the TV firmware control the processor and network shutdown. Other TV services can keep them active. This option never disables Wi-Fi or clears your paired device.
+Open **More → Power options → Deep turnoff** or hold **Power**. Confirm only when someone can turn the TV on nearby. Once the receiver confirms the TV is awake and ready to skip its standby requests for this sleep cycle, the phone sends a single Power key. Android and the TV firmware control the processor and network shutdown. Other TV services can keep them active. This option never disables Wi-Fi or clears your paired device.
 
 After the TV wakes, the stored remote wake preference applies again. Leave BRAVIA Remote open to retry automatically or reopen it later. **Pause connection** stops automatic reconnect until you select **Resume**.
 
 ### Nearby infrared power
 
-On a phone with a compatible emitter, open **More → Power options → Infrared power**. Point the top of the phone at the powered TV and tap **Send power on**. If it stays off, try **Toggle TV power** once. Toggle can switch a TV off. An infrared command has no network acknowledgment. The phone checks the saved TV over the network independently.
+On a phone with a compatible emitter, point the top of the phone at the TV and tap **IR** beside Power once. It sends Sony’s physical remote power toggle, which turns an awake TV off or wakes a sleeping TV. Wait for the screen to respond. **More → Power options → Infrared power → Send power on** sends an alternative wake-only signal. Infrared has no network acknowledgment. The app retries the saved network connection independently unless paused.
 
 The phone sends Sony SIRC-12 TV commands. The optional emitter uses [Android ConsumerIrManager](https://developer.android.com/reference/android/hardware/ConsumerIrManager) and [Sony-compatible infrared timing](https://arduino-irremote.github.io/Arduino-IRremote/ir__Sony_8hpp_source.html). A local infrared signal requires line of sight. A distant phone cannot deliver it over mobile data to a TV with no live network connection.
 

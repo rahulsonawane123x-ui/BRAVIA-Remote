@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.14
+# BRAVIA Remote 3.15
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -13,7 +13,7 @@ See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.14.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.15.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
 4. Open the app again on home Wi-Fi or mobile data. A saved TV reconnects automatically when reachable. Use **Settings → Control from anywhere → Test mobile data** to try the remote on your carrier before leaving home.
@@ -22,7 +22,7 @@ If the TV does not appear, use **Enter address**. Check the TV’s current addre
 
 To keep a compatible TV reachable with its screen off, open **Settings → Control from anywhere → Enable remote wake** while the TV is on. This optional feature uses more electricity in standby. See [Wake from anywhere](REMOTE.md#wake-from-anywhere) for limitations and a test you can run before leaving home.
 
-Hold **Power** or open **More → Power options** for standby, one-cycle **Deep turnoff**, and infrared power on phones that support it. Deep turnoff lets Android suspend the TV and its network. When the network is offline, only nearby controls can wake the TV.
+Hold **Power** or open **More → Power options** for standby and one-cycle **Deep turnoff**. Deep turnoff lets Android suspend the TV and its network. When the network is offline, use a nearby control to wake the TV. On supported phones, point the top of the phone at the TV and tap **IR** beside the Power button once. The same button switches an awake TV off.
 
 Tap the TV name to rename the room, reconnect, request a new Google TV code or forget the TV. Forgetting deletes this phone's pairing key. When BRAVIA Link is online it also disconnects the phone at the receiver. Google TV manages its own list of paired devices.
 

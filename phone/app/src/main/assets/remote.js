@@ -128,6 +128,7 @@ function repeat(el,e){
 }
 const holdable=[19,20,21,22,23,24,25,166,167,67,89,90];
 const hasIR=typeof R.hasInfrared==='function'&&R.hasInfrared();
+$('irPower').hidden=!hasIR;
 let powerHold,skipPowerUntil=0;
 $('power').addEventListener('pointerdown',e=>{
  if(!e.isPrimary)return;
@@ -139,8 +140,9 @@ $('power').oncontextmenu=e=>e.preventDefault();
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-key]');if(el&&holdable.includes(+el.dataset.key))repeat(el,e)});
 document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el||el.disabled)return;
- if(el.id==='power'&&performance.now()<skipPowerUntil)return;
+ if(el.id==='power'&&(performance.now()<skipPowerUntil||Date.now()<powerUntil||Date.now()<deepUntil))return;
  if(el.id==='power'&&!ready()){if(tv.phase==='paused')return toast('Resume the connection first.');if(hasIR)return features('powerOptions');if(tv.away)return R.wake();return features('away',el)}
+ if(el.id==='power')powerUntil=Date.now()+1800;
  if(el.dataset.key){
   if(!holdable.includes(+el.dataset.key)||el.lastPointer===undefined||performance.now()-el.lastPointer>650){haptic();send(el.dataset.key)}
   dialTimer();return

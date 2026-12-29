@@ -47,7 +47,7 @@ function activity(){
 function settings(){
  setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('installer','tv','Install or update receiver',hub.linkVersion?'BRAVIA Link '+hub.linkVersion:'From this phone')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic · Wi-Fi and mobile data':'Use home Wi-Fi to enable')+item('permissions','check','TV permissions')+(hub.panel||hub.channelKeys?item('sony','screen','Sony picture controls','Connected automatically'):''))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
- group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.14</small>');
+ group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.15</small>');
 }
 const grantsForTV=()=>[
  ['guard','Pointer & app locks','Accessibility',hub.guard],
@@ -177,11 +177,14 @@ function features(id,el){
   (ready()&&tv.awake!==false?item('deepOff','timer','Deep turnoff','Allow the TV to sleep until you turn it on nearby.'):'')+
   (hasIR?item('irOptions','brand','Infrared power','Nearby only. Point the top of the phone at the TV.'):'')+
   item('away','tv','Wake from anywhere','Standby and mobile data settings'));
- case 'normalOff':hide();if(ready()&&tv.awake!==false)send(223);return;
+ case 'normalOff':hide();if(ready()&&tv.awake!==false&&Date.now()>=powerUntil){powerUntil=Date.now()+1800;send(26)}return;
  case 'tryWake':hide();if(tv.phase!=='paused')R.wake();return;
- case 'irOptions':return show(id,'Infrared power','<p>Point the top of your phone at the Sony TV. Keep the path clear. This works nearby without Wi-Fi.</p>'+
-  button('irOn','Send power on','main wide','power')+'<small>If the TV ignores Power on, try the physical remote’s toggle. It can also switch a TV off.</small>'+button('irToggle','Toggle TV power','quiet'));
- case 'irOn':case 'irToggle':if(hasIR){R.infraredPower(id==='irToggle');hide()}return;
+ case 'irOptions':return show(id,'Infrared power','<p>Point the top of your phone at the TV and tap once. The IR button beside Power sends this same command even when the TV is offline.</p>'+
+  button('irToggle','Toggle TV power','main wide','power')+'<small>Toggle turns the TV on or off. Some TVs also accept a separate wake command.</small>'+button('irOn','Send power on','quiet'));
+ case 'irOn':case 'irToggle':
+  if(hasIR&&Date.now()>=powerUntil&&Date.now()>=deepUntil){
+   powerUntil=Date.now()+1800;R.infraredPower(id==='irToggle');if(sheet)hide()
+  }return;
  case 'deepOff':
   if(!hub.connected)return toast('Wait for BRAVIA Link to connect.');
   if(!hub.canDeepOff)return show(id,'Update BRAVIA Link',button('installer','Update receiver','main wide'));
@@ -189,7 +192,9 @@ function features(id,el){
    button('confirmDeep','Deep turnoff now','danger wide')+button('close','Cancel','quiet'));
  case 'confirmDeep':
   if(!ready()||tv.awake===false||!hub.connected)return toast('Wait for the TV to be on and connected.');
-  el.disabled=true;deepUntil=Date.now()+8000;return req('deepOff');
+  if(Date.now()<powerUntil||Date.now()<deepUntil)return;
+  el.disabled=true;deepUntil=Date.now()+8000;
+  return req('deepOff',{ref:String(deepUntil)});
  case 'energyMode':hide();page('remote');return req('settings',{action:'energy'});
 
  case 'device':return show(id,'Your TV',`<div class="row"><span class="box">${icon('tv')}</span><div><strong>${esc(tv.name)}</strong><small>${hub.connected?'Google TV and BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting automatically'}</small></div></div><p>Your pairing stays saved when the network changes. Set up Control from anywhere for mobile data.</p><label>Room name<input maxlength="32" id="nickname" value="${esc(pref('nickname','')||tv.name)}"></label>`+
@@ -263,8 +268,12 @@ function renderStandbyOptions(){
 let powerUntil=0,deepUntil=0;
 window.response=r=>{
  if(r.op==='deepOff'&&!r.error){
-  if(!r.armed||Date.now()>deepUntil||sheet!=='deepOff'||!ready()||tv.awake===false)return toast('Deep turnoff cancelled.');
-  deepUntil=0;hide();send(223);return;
+  if(!deepUntil||r.ref!==String(deepUntil))return;
+  const canSleep=r.armed&&Date.now()<=deepUntil&&sheet==='deepOff'&&ready()&&tv.awake!==false;
+  deepUntil=0;
+  if(!canSleep){if(sheet==='deepOff')hide();return toast('Deep turnoff cancelled.')}
+  // This BRAVIA accepts the physical power key but ignores the sleep-only key.
+  powerUntil=Date.now()+2500;hide();send(26);return;
  }
  if(r.op==='standbyAccess'&&!r.error){
   hub.standbyAccess=r.standbyAccess;renderStandbyOptions();
@@ -277,7 +286,7 @@ window.response=r=>{
  }
  if(r.error){
   if(sheet==='away'){if($('standbyOptions'))$('standbyOptions')._html=null;renderStandbyOptions()}
-  if(sheet==='deepOff')hide();
+  if(sheet==='deepOff'){deepUntil=0;hide()}
   if($('apply'))$('apply').disabled=false;
   const b=document.querySelector('[data-action=import]');if(b){b.disabled=false;b.textContent='Import photos'}
   return toast(r.error)
