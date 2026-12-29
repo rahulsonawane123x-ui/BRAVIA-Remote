@@ -42,25 +42,49 @@ final class HomeRoute {
         }catch(Exception e){s.close();throw e;}
     }
     static SSLSocket open(SharedPreferences p,Identity id,String host,int port,int timeout,boolean remote)throws Exception{
+        return open(p,id,host,port,timeout,remote,null);
+    }
+    static SSLSocket open(SharedPreferences p,Identity id,String host,int port,int timeout,boolean remote,MobileCheck trial)throws Exception{
+        if(trial!=null&&(!remote||!code(p).startsWith("IP6:")))throw new IOException("Cellular route changed");
         if(!remote)return id.open(Discovery.address(host),port,timeout);
         if(port!=6466&&port!=8765)throw new IOException();
         if(port==8765&&p.getString("receiver","").isEmpty())throw new IOException("Approve Link at home first");
         if(code(p).startsWith("IP6:")){
-            return direct(p,id,host,port,timeout,null);
+            return direct(p,id,host,port,timeout,trial);
         }
         Socket raw=tunnel(code(p),port==6466?1:2);
         try{return id.layer(raw,host,port,timeout);}
         catch(Exception e){raw.close();throw e;}
     }
-    static SSLSocket direct(SharedPreferences p,Identity id,String host,int port,int timeout,Socket raw)throws Exception{
-        Identity link=new Identity(p.getString("alias",""),p.getString("receiver",""),false);
-        if(raw==null){
-            raw=new Socket();
-            try{raw.connect(new InetSocketAddress(InetAddress.getByName(code(p).substring(4)),8765),11000);}
-            catch(Exception e){raw.close();throw e;}
+    private static SSLSocket direct(SharedPreferences p,Identity id,String host,int port,int timeout,MobileCheck trial)throws Exception{
+        String address=code(p).substring(4);
+        if(!address.matches("[23][a-fA-F0-9:]+"))throw new IOException("Invalid TV address");
+        InetAddress ip=InetAddress.getByName(address);
+        if(!(ip instanceof Inet6Address)||(ip.getAddress()[0]&224)!=32)throw new IOException("Invalid TV address");
+        if(port==6466){
+            // Some TV builds close connections originating on the TV itself.
+            // Use the already paired Google TV endpoint if reachable. Never change router settings.
+            Socket nativeSocket=new Socket();
+            try{
+                if(trial!=null)trial.bind(nativeSocket);
+                nativeSocket.connect(new InetSocketAddress(ip,6466),4500);
+                nativeSocket.setTcpNoDelay(true);
+                SSLSocket google=id.layer(nativeSocket,host,6466,timeout);
+                android.util.Log.i("BraviaMobile","Google TV direct session authenticated");
+                return google;
+            }catch(IOException e){
+                nativeSocket.close();
+                android.util.Log.i("BraviaMobile","Google TV direct unavailable: "+e.getClass().getSimpleName());
+            }catch(RuntimeException e){nativeSocket.close();throw e;}
         }
+        Identity link=port==8765?id:new Identity(p.getString("alias",""),p.getString("receiver",""),false);
+        Socket raw=new Socket();
         SSLSocket s;
-        try{raw.setTcpNoDelay(true);s=link.layer(raw,host,8765,Math.max(20000,timeout));}
+        try{
+            if(trial!=null)trial.bind(raw);
+            raw.connect(new InetSocketAddress(ip,8765),11000);
+            raw.setTcpNoDelay(true);s=link.layer(raw,host,8765,Math.max(20000,timeout));
+        }
         catch(Exception e){raw.close();throw e;}
         if(port==8765)return s;
         return google(s,id,host,timeout);

@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.11
+# BRAVIA Remote 3.12
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -13,10 +13,10 @@ See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.11.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.12.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
-4. On later visits, open the app within reach of the same Wi-Fi. It reconnects automatically and retries while the app is open. Your phone does not need a permanent foreground service.
+4. Open the app again on home Wi-Fi or mobile data. A saved TV reconnects automatically when reachable. Use **Settings → Control from anywhere → Test mobile data** to try the remote on your carrier before leaving home.
 
 If the TV does not appear, use **Enter address**. Check the TV’s current address in Network settings. Avoid guest Wi-Fi or isolated networks. A TV in deep standby might need its physical power button.
 

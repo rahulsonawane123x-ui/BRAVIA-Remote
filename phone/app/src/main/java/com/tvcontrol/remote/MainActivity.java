@@ -11,7 +11,12 @@ public final class MainActivity extends Activity {
     private TvRemote tv;
     private Tilt tilt;
     Link link;
-    MobileCheck mobileCheck;
+    volatile MobileCheck mobileCheck;
+    MobileCheck trial(){
+        MobileCheck check=mobileCheck;
+        return check!=null&&check.active()?check:null;
+    }
+    void endTrial(){if(mobileCheck!=null)mobileCheck.finish(null,false);}
     private ReceiverInstaller installer;
     final Transfer transfer=new Transfer(this);
     private final SceneGuide scenes=new SceneGuide(this);
@@ -58,8 +63,11 @@ public final class MainActivity extends Activity {
     public final class Controls {
         @JavascriptInterface public void testMobile(){ui(()->{
             if(mobileCheck!=null)return;
-            mobileCheck=new MobileCheck(MainActivity.this);
+            mobileCheck=new MobileCheck(MainActivity.this,tv);
             mobileCheck.start();
+        });}
+        @JavascriptInterface public void stopMobile(){ui(()->{
+            if(mobileCheck!=null)mobileCheck.finish("Automatic connection resumed.",true);
         });}
         @JavascriptInterface public void receiver(String action){ui(()->{
             switch(action){
@@ -146,8 +154,11 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("window.goBack&&window.goBack()",handled->{if(!"true".equals(handled))moveTaskToBack(true);});
     }
     @Override protected void onResume(){super.onResume();tv.resume();}
-    @Override protected void onPause(){tilt.hold(false);link.stop();tv.pause();super.onPause();}
+    @Override protected void onPause(){
+        if(mobileCheck!=null)mobileCheck.finish("Mobile test ended.",false);
+        tilt.hold(false);link.stop();tv.pause();super.onPause();
+    }
     @Override protected void onDestroy(){
-        if(mobileCheck!=null)mobileCheck.finish(null);installer.stop();transfer.cancel();link.destroy();tv.destroy();web.removeJavascriptInterface("Remote");web.destroy();web=null;super.onDestroy();
+        endTrial();installer.stop();transfer.cancel();link.destroy();tv.destroy();web.removeJavascriptInterface("Remote");web.destroy();web=null;super.onDestroy();
     }
 }

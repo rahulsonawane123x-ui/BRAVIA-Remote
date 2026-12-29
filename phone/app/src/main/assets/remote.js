@@ -76,7 +76,7 @@ function render(){
   return;
  }
  $('name').textContent=pref('nickname','')||tv.name;
- $('connection').textContent=tv.phase==='paused'?'Paused':!ready()?'Reconnecting…':tv.awake===false?'Standby':tv.viaHome?'Connected remotely':'Connected';
+ $('connection').textContent=tv.phase==='paused'?'Paused':!ready()?'Reconnecting…':tv.awake===false?'Standby':tv.trial?'Testing mobile data':tv.linkOnly?'Linked · Basic controls':tv.viaHome?'Connected remotely':'Connected';
  $('connection').classList.toggle('online',ready());
  const name=hub.apps?.find(a=>a.pkg===tv.app)?.name||friendly[tv.app]||'TV audio';
  $('source').textContent=hub.title?(hub.source||name):'Now playing';
@@ -93,6 +93,7 @@ function render(){
  if(ready()&&hub.approval){
   n.hidden=false;n.innerHTML=hub.waiting?`<p>On the TV, choose <strong>Allow</strong> if you see <strong class="num">${esc(hub.check)}</strong>. This connects apps, activity and wallpapers.</p>`:'<p>Connect BRAVIA Link to use TV apps, wallpapers and activity.</p>'+button('link','Connect extras','quiet')
  }
+ if(tv.trial&&ready()){n.hidden=false;n.innerHTML='<p>Testing over mobile data</p>'+button('stopMobile','End test','quiet')}
  refreshPage();
 }
 window.receive=data=>{

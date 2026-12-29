@@ -5,84 +5,82 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.os.Handler;
+import android.os.Looper;
 import java.io.IOException;
-import java.net.*;
-import java.util.concurrent.atomic.AtomicBoolean;
-import javax.net.ssl.*;
+import java.net.Socket;
 import org.json.JSONObject;
 
-/** Only the test socket uses cellular. Never rebind the app or change saved pairing. */
+/** A short, foreground-only trial. Only remote sockets are bound to the cellular network. */
 final class MobileCheck extends ConnectivityManager.NetworkCallback {
     private final MainActivity activity;
+    private final TvRemote tv;
     private final ConnectivityManager cm;
     private final SharedPreferences prefs;
-    private final AtomicBoolean started=new AtomicBoolean(),done=new AtomicBoolean();
-    private volatile Socket socket;
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private volatile Network cellular;
+    private boolean ready,closed;
+    private final Runnable timeout=()->finish(ready?"Mobile test ended. Automatic connection resumed.":
+        "The TV didn’t answer over mobile data. Check the TV network and try again.",true);
 
-    MobileCheck(MainActivity a){
-        activity=a;
+    MobileCheck(MainActivity a,TvRemote remote){
+        activity=a;tv=remote;
         cm=a.getSystemService(ConnectivityManager.class);
         prefs=a.getSharedPreferences("native_google_tv",0);
     }
     void start(){
         if(!HomeRoute.code(prefs).startsWith("IP6:")||prefs.getString("receiver","").isEmpty()){
-            finish("No direct IPv6 address saved. Connect BRAVIA Link at home first.");return;
+            finish("Connect BRAVIA Link at home before testing.",false);return;
         }
-        if(prefs.getBoolean("disconnected",false)){finish("Resume your TV connection before testing.");return;}
+        if(prefs.getBoolean("disconnected",false)){finish("Resume your TV connection before testing.",false);return;}
         try{
             NetworkRequest request=new NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build();
-            cm.requestNetwork(request,this,14000);
-        }catch(RuntimeException e){finish("This phone could not request a mobile data connection.");}
+            cm.requestNetwork(request,this,main,14000);
+        }catch(RuntimeException e){finish("This phone could not request mobile data.",false);}
     }
-    @Override public void onUnavailable(){finish("Mobile data unavailable. Enable mobile data and try again.");}
+    private boolean cellularOnly(Network network){
+        NetworkCapabilities caps=cm.getNetworkCapabilities(network);
+        return caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+            &&!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            &&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+    @Override public void onUnavailable(){finish("Mobile data unavailable. Enable mobile data and try again.",true);}
     @Override public void onAvailable(Network network){
-        if(!started.compareAndSet(false,true)||done.get())return;
-        new Thread(()->check(network),"BRAVIA mobile check").start();
+        if(closed||cellular!=null)return;
+        if(!cellularOnly(network)){finish("Could not confirm a cellular connection.",false);return;}
+        cellular=network;
+        main.postDelayed(timeout,50000);
+        tv.scan();
     }
-    private void check(Network network){
-        String failure="The TV did not respond over mobile data. Check the TV network and IPv6 firewall.";
-        try(Socket raw=new Socket()){
-            socket=raw;
-            if(done.get())return;
-            NetworkCapabilities caps=cm.getNetworkCapabilities(network);
-            if(caps==null||!caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
-                ||caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)){
-                finish("Could not confirm a cellular connection.");return;
-            }
-            String route=HomeRoute.code(prefs);
-            if(!route.startsWith("IP6:")){finish("The saved route changed. Try again.");return;}
-            String host=route.substring(4);
-            InetAddress ip=InetAddress.getByName(host);
-            if(!(ip instanceof Inet6Address)||(ip.getAddress()[0]&224)!=32)throw new IOException();
-            network.bindSocket(raw);
-            raw.connect(new InetSocketAddress(ip,8765),8000);
-            failure="The address answered, but the paired TV did not complete authentication.";
-            try(SSLSocket s=HomeRoute.direct(prefs,new Identity(prefs.getString("alias",""),prefs.getString("pin",""),false),
-                        host,8765,9000,raw)){
-                failure="BRAVIA Link answered but could not open the paired Google TV channel.";
-                try(SSLSocket google=HomeRoute.google(s,new Identity(prefs.getString("alias",""),prefs.getString("pin",""),false),host,9000)){
-                    failure="Google TV did not send its remote configuration.";
-                    if(!Wire.read(google.getInputStream()).has(1))throw new IOException();
-                    android.util.Log.i("BraviaMobile","Cellular and Google TV verified");
-                    finish("Verified over mobile data. The paired TV and Google TV remote both answered.");
-                }
-            }
-        }catch(NoRouteToHostException e){finish("No mobile IPv6 route to this TV.");}
-        catch(Exception e){
-            android.util.Log.i("BraviaMobile",failure+" "+e.getClass().getSimpleName()+" "+e.getStackTrace()[0].getMethodName());
-            finish(failure);
-        }
+    @Override public void onLost(Network network){
+        if(network.equals(cellular))finish("Mobile connection lost. Automatic connection resumed.",true);
     }
-    void finish(String result){
-        if(!done.compareAndSet(false,true))return;
+    boolean active(){return cellular!=null;}
+    void bind(Socket socket)throws IOException{
+        Network n=cellular;
+        if(n==null||!cellularOnly(n))throw new IOException("Cellular test network unavailable");
+        n.bindSocket(socket);
+    }
+    void connected(boolean linkOnly){
+        if(closed||ready)return;
+        ready=true;main.removeCallbacks(timeout);main.postDelayed(timeout,120000);
+        android.util.Log.i("BraviaMobile",(linkOnly?"BRAVIA Link":"Google TV")+" control ready on cellular");
+        activity.emit("mobileReady","true");
+    }
+    void failed(String message){
+        android.util.Log.i("BraviaMobile",message);
+        finish(message,true);
+    }
+    void finish(String message,boolean resume){
+        if(closed)return;
+        closed=true;main.removeCallbacks(timeout);
+        boolean switched=active();cellular=null;
         try{cm.unregisterNetworkCallback(this);}catch(RuntimeException ignored){}
-        try{if(socket!=null)socket.close();}catch(IOException ignored){}
-        activity.runOnUiThread(()->{
-            if(activity.mobileCheck!=this)return;
-            activity.mobileCheck=null;
-            if(result!=null)activity.emit("mobileResult",JSONObject.quote(result));
-        });
+        if(activity.mobileCheck!=this)return;
+        activity.mobileCheck=null;
+        if(switched&&resume)tv.scan();
+        if(message!=null)activity.emit("mobileResult",JSONObject.quote(message));
     }
 }

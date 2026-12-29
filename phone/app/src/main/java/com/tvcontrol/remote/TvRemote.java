@@ -39,19 +39,21 @@ final class TvRemote {
             boolean switched=previous!=null&&!previous.equals(current);
             previous=current;
             if(switched)main.post(()->{
-                if(!visible||!saved()||paused()||phase.equals("pair")||phase.equals("code"))return;
+                if(!visible||!saved()||paused()||activity.trial()!=null||phase.equals("pair")||phase.equals("code"))return;
                 main.removeCallbacks(retry);misses=0;reconnect();
             });
         }
     };
     private boolean onCellular(){
+        if(activity.trial()!=null)return true;
         android.net.NetworkCapabilities caps=network.getNetworkCapabilities(network.getActiveNetwork());
         return caps!=null&&caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR);
     }
     private int misses;
     private String name="",chosen="",problem="",app="";
     private int volume=-1;
-    private boolean muted,awake=true;
+    private boolean muted,awake=true,linkOnly,googleReady,googleFailed,linkPending;
+    private boolean navigation,playing;
     private Future<?> running;
     private static final int FEATURES=1|2|4|32|64|512;
 
@@ -67,6 +69,7 @@ final class TvRemote {
     private boolean paused(){return prefs.getBoolean("disconnected",false);}
     void disconnect(boolean pause){
         if(!saved())return;
+        activity.endTrial();
         if(pause)activity.transfer.cancel();
         prefs.edit().putBoolean("disconnected",pause).apply();
         invalidate();misses=0;started=false;
@@ -79,6 +82,7 @@ final class TvRemote {
     private boolean busy;
     void route(String code){
         if(!saved()||busy)return;
+        activity.endTrial();
         if(code.isEmpty()&&HomeRoute.code(prefs).startsWith("BR2:")){testHelper(code,false);return;}
         if(code.isEmpty()){
             prefs.edit().putString("homeRoute","").remove("viaHome").apply();render();
@@ -151,6 +155,7 @@ final class TvRemote {
     void destroy(){visible=false;network.unregisterNetworkCallback(networkChanges);main.removeCallbacksAndMessages(null);discovery.stop();linkDiscovery.stop();invalidate();helper.shutdownNow();writer.shutdown();worker.shutdownNow();}
     private void invalidate(){
         activity.link.stop();
+        linkOnly=googleReady=googleFailed=linkPending=false;
         ++generation;
         if(running!=null)running.cancel(true);
         SSLSocket old=socket;socket=null;
@@ -162,6 +167,7 @@ final class TvRemote {
     void render(){
         try{
             JSONObject state=new JSONObject().put("phase",phase).put("name",name).put("saved",saved())
+                .put("trial",activity.trial()!=null).put("linkOnly",linkOnly)
                 .put("direct",HomeRoute.code(prefs).startsWith("IP6:")).put("away",HomeRoute.enabled(prefs)).put("viaHome",prefs.getBoolean("viaHome",false)).put("timer",SleepTimer.time(activity)).put("error",problem).put("app",app).put("volume",volume).put("muted",muted).put("awake",awake);
             JSONArray list=new JSONArray();
             for(Map.Entry<String,String> item:nearby.entrySet()){
@@ -177,6 +183,7 @@ final class TvRemote {
     }
     void pair(String address){
         if(!visible || phase.equals("pair") || phase.equals("code"))return;
+        activity.endTrial();
         String target=address.equals("retry")?chosen:address.isEmpty()?prefs.getString("host",""):address;
         try{Discovery.address(target);}catch(Exception e){activity.notifyUser("Check the TV address");return;}
         invalidate();int id=generation;
@@ -194,6 +201,7 @@ final class TvRemote {
         invalidate();problem="";misses=0;started=false;if(visible)resume();
     }
     void forget(){
+        activity.endTrial();
         String alias=prefs.getString("alias","");
         activity.transfer.cancel();SleepTimer.schedule(activity,0);prefs.edit().clear().apply();
         invalidate();name="";app="";volume=-1;chosen="";problem="";phase="search";
@@ -268,27 +276,58 @@ final class TvRemote {
             if(!alternatives.isEmpty())host=alternatives.get((misses/2)%alternatives.size());
         }
         boolean remote=HomeRoute.enabled(prefs) && (onCellular()||misses%2==1);
+        MobileCheck trial=activity.trial();
         chosen=remote?prefs.getString("host",""):host;String target=chosen;
         phase="connecting";problem="";app="";volume=-1;ime=field=0;
         if(misses==0 || misses==1)browse();
         render();
+        // The approved receiver can already control volume, playback, apps and navigation.
+        // Do not make those controls wait on a separate Google TV handshake.
+        if(remote&&HomeRoute.code(prefs).startsWith("IP6:")&&!prefs.getString("receiver","").isEmpty()){
+            linkPending=true;
+            activity.link.ready(trial,true,state->{
+                if(id!=generation)return;
+                linkPending=false;
+                if(googleReady)return;
+                if(state==null){
+                    linkOnly=false;
+                    if(googleFailed)retryConnection(true,trial);
+                    else {phase="connecting";render();}
+                    return;
+                }
+                boolean first=!linkOnly;
+                boolean wasAwake=awake;
+                linkOnly=true;awake=state.optBoolean("awake",true);volume=-1;
+                muted=state.optBoolean("muted");navigation=state.optBoolean("guard");playing=state.optBoolean("playing");
+                if(!first){if(wasAwake!=awake)render();return;}
+                if(trial==null)prefs.edit().putBoolean("viaHome",true).apply();
+                misses=0;phase="ready";main.removeCallbacks(cycle);discovery.stop();linkDiscovery.stop();render();
+                android.util.Log.i("BraviaMobile","Approved BRAVIA Link control ready");
+                if(trial!=null)trial.connected(true);
+            });
+        }
         running=worker.submit(()->{
             try{
                 Identity identity=new Identity(prefs.getString("alias",""),prefs.getString("pin",""),false);
-                try(SSLSocket s=HomeRoute.open(prefs,identity,target,6466,14000,remote)){
+                try(SSLSocket s=HomeRoute.open(prefs,identity,target,6466,14000,remote,trial)){
                     if(id!=generation)return;socket=s;s.setSoTimeout(19000);
-                    listen(id,s,target,remote);
+                    listen(id,s,target,remote,trial);
                 }
             }catch(Exception e){
-                if(id==generation)android.util.Log.w("BraviaConnection","Connection interrupted",e);
+                if(id==generation)android.util.Log.w("BraviaConnection","Google TV channel closed: "+e.getClass().getSimpleName());
                 post(id,()->{
-                    activity.link.stop();socket=null;phase="retry";misses++;
-                    if(misses==1)browse();
-                    render();
-                    if(visible)main.postDelayed(retry,Math.min(6000,HomeRoute.enabled(prefs)&&!remote&&misses%2==1?350L:1300L*misses));
+                    socket=null;googleReady=false;googleFailed=true;
+                    if(!linkOnly&&!linkPending)retryConnection(remote,trial);
                 });
             }
         });
+    }
+    private void retryConnection(boolean remote,MobileCheck trial){
+        if(trial!=null){trial.failed("Couldn’t reach the paired TV over mobile data. Automatic connection resumed.");return;}
+        activity.link.stop();phase="retry";misses++;
+        if(misses==1)browse();
+        render();
+        if(visible)main.postDelayed(retry,Math.min(6000,HomeRoute.enabled(prefs)&&!remote&&misses%2==1?350L:1300L*misses));
     }
     private static void send(SSLSocket s,Wire msg)throws IOException{
         synchronized(s){msg.send(s.getOutputStream());}
@@ -297,7 +336,7 @@ final class TvRemote {
         Wire info=new Wire().put(3,1).put(4,"1").put(5,"atvremote").put(6,"3.0");
         send(s,new Wire().put(1,new Wire().put(1,supported).put(2,info)));
     }
-    private void listen(int id,SSLSocket s,String target,boolean remote)throws Exception{
+    private void listen(int id,SSLSocket s,String target,boolean remote,MobileCheck trial)throws Exception{
         InputStream input=new BufferedInputStream(s.getInputStream());
         int features=FEATURES;
         while(id==generation){
@@ -325,8 +364,10 @@ final class TvRemote {
             if(packet.has(40)){
                 boolean on=packet.child(40).num(1)!=0;
                 post(id,()->{
-                    prefs.edit().putString("host",target).putBoolean("viaHome",remote).apply();
-                    phase="ready";awake=on;if(visible)activity.link.ready();misses=0;main.removeCallbacks(cycle);discovery.stop();linkDiscovery.stop();render();
+                    if(trial==null)prefs.edit().putString("host",target).putBoolean("viaHome",remote).apply();
+                    googleReady=true;linkOnly=false;
+                    phase="ready";awake=on;if(visible)activity.link.ready(trial,remote,null);misses=0;main.removeCallbacks(cycle);discovery.stop();linkDiscovery.stop();render();
+                    if(trial!=null)trial.connected(false);
                 });
             }
         }
@@ -341,15 +382,45 @@ final class TvRemote {
     }
     void key(int key,int direction){
         if(key<1 || key>304 || direction<1 || direction>3)return;
+        if(linkOnly){
+            if(direction!=2)linkKey(key);
+            return;
+        }
         command(new Wire().put(10,new Wire().put(1,key).put(2,direction)));
+    }
+    private void linkKey(int key){
+        if((key==3||key==4||key>=19&&key<=23)&&!navigation){
+            activity.notifyUser("Navigation needs Google TV or BRAVIA Link accessibility on the TV.");return;
+        }
+        String op="command",action="",arg="";
+        switch(key){
+            case 3:action="home";break;
+            case 4:action="back";break;
+            case 19:case 20:case 21:case 22:case 23:
+                action="dpad";arg=new String[]{"up","down","left","right","ok"}[key-19];break;
+            case 24:case 25:action="step";arg=key==24?"up":"down";break;
+            case 26:op=awake?"standby":"wake";break;
+            case 223:op="standby";break;
+            case 224:op="wake";break;
+            case 85:action="media";arg=playing?"pause":"play";break;
+            case 89:case 90:action="media";arg=key==89?"rewind":"forward";break;
+            case 164:action="mute";arg=muted?"0":"1";break;
+            case 178:action="input";break;
+            case 219:action="mic";break;
+            default:activity.notifyUser("This button needs the Google TV connection.");return;
+        }
+        try{activity.link.request(new JSONObject().put("op",op).put("action",action).put("arg",arg).toString(),"");}
+        catch(JSONException ignored){}
     }
     void openInstaller(String url){
         if(!paused()&&url.startsWith("http://")&&phase.equals("ready"))command(new Wire().put(90,new Wire().put(1,url)));
     }
     void launch(String uri){
+        if(linkOnly){activity.notifyUser("This shortcut needs the Google TV connection.");return;}
         if(uri.startsWith("https://") && uri.length()<256)command(new Wire().put(90,new Wire().put(1,uri)));
     }
     void text(String value){
+        if(linkOnly){activity.notifyUser("Typing needs the Google TV connection.");return;}
         if(value.isEmpty()||value.length()>500)return;
         int len=value.codePointCount(0,value.length());
         Wire item=new Wire().put(1,len).put(2,len).put(3,value);

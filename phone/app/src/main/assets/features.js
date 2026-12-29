@@ -47,7 +47,7 @@ function activity(){
 function settings(){
  setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('installer','tv','Install or update receiver',hub.linkVersion?'BRAVIA Link '+hub.linkVersion:'From this phone')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic · Wi-Fi and mobile data':'Use home Wi-Fi to enable')+item('permissions','check','TV permissions')+(hub.panel||hub.channelKeys?item('sony','screen','Sony picture controls','Connected automatically'):''))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
- group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.1</small>');
+ group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.12</small>');
 }
 const grantsForTV=()=>[
  ['guard','Pointer & app locks','Accessibility',hub.guard],
@@ -154,12 +154,13 @@ function features(id,el){
  case 'away':
   show(id,'Control from anywhere',
    '<div class="card inset"><strong>'+(tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic connection':'Home Wi-Fi only')+'</strong><p>'+(tv.away?'Your saved phone connects to the TV over Wi-Fi or mobile data. Keep the TV online. If your home address changes, open this app at home to refresh it.':'Connect BRAVIA Link at home to save a direct route. No extra code is needed.')+'</p></div>'+
-   (tv.direct?button('testMobile','Test mobile data','main wide')+'<small id="mobileResult" aria-live="polite">Uses a small amount of cellular data. Wi-Fi stays connected.</small>':'')+
+   (tv.trial?button('stopMobile','End mobile test','main wide'):tv.direct?button('testMobile','Test mobile data','main wide')+'<small id="mobileResult" aria-live="polite">Try the remote over mobile data for two minutes. Wi-Fi stays on. Data charges may apply.</small>':'')+
    (hub.direct&&!tv.direct&&!tv.away?button('directTV','Enable mobile access','main'):'')+
    (tv.away?button('wakeTV','Wake TV','','power')+button('removeHome','Turn off remote access','quiet'):''));
   window.routeSaved=()=>{if(sheet==='away')hide()};return;
  case 'pauseLink':hide();return R.disconnect(tv.phase!=='paused');
  case 'testMobile':el.disabled=true;$('mobileResult').textContent='Testing the paired TV over mobile data…';R.testMobile();return;
+ case 'stopMobile':hide();return R.stopMobile();
  case 'directTV':if(hub.direct)return R.route('IP6:'+hub.direct);return;
  case 'removeHome':hide();return R.route('');
  case 'wakeTV':if(tv.phase==='paused')return toast('Resume the connection first.');return R.wake();
@@ -225,6 +226,7 @@ function features(id,el){
 let powerUntil=0;
 window.response=r=>{
  if(r.op==='standby'&&!r.error){
+    if(r.stillOn&&tv.linkOnly)return toast('Standby needs Google TV or TV accessibility.');
     if(r.stillOn&&ready()&&tv.awake!==false&&Date.now()<powerUntil)send(26);
     return
  }

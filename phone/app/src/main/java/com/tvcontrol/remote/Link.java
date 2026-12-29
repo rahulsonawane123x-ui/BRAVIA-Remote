@@ -28,10 +28,13 @@ final class Link {
         final String fingerprint,check;
         Channel(SharedPreferences p,boolean pinned)throws Exception{this(p,pinned,p.getBoolean("viaHome",false));}
         Channel(SharedPreferences p,boolean pinned,boolean remote)throws Exception{
+            this(p,pinned,remote,null);
+        }
+        Channel(SharedPreferences p,boolean pinned,boolean remote,MobileCheck trial)throws Exception{
             String alias=p.getString("alias",""),pin=p.getString("receiver","");
             if(alias.isEmpty()||(pinned&&pin.isEmpty()))throw new IOException();
             Identity identity=new Identity(alias,pin,pin.isEmpty());
-            socket=HomeRoute.open(p,identity,p.getString("host",""),8765,6500,remote);
+            socket=HomeRoute.open(p,identity,p.getString("host",""),8765,6500,remote,trial);
             fingerprint=Identity.fingerprint(socket);check=identity.phoneCheck();
             input=new DataInputStream(socket.getInputStream());
             output=new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
@@ -54,13 +57,26 @@ final class Link {
         a=activity;prefs=a.getSharedPreferences("native_google_tv",0);
         serial.scheduleWithFixedDelay(()->{if(active)poll(false);},2400,2400,TimeUnit.MILLISECONDS);
     }
-    void ready(){
+    private volatile MobileCheck trial;
+    private volatile boolean remote;
+    private java.util.function.Consumer<JSONObject> controlState;
+    private Channel openChannel(boolean pinned)throws Exception{
+        MobileCheck current=trial;
+        return new Channel(prefs,pinned||remote,remote,current);
+    }
+    void ready(MobileCheck current,boolean away,java.util.function.Consumer<JSONObject> state){
         if(active)return;
+        trial=current;remote=away;controlState=state;
         active=true;statsAt=0;
         serial.execute(()->poll(false));
     }
+    private void report(int token,JSONObject state){
+        a.runOnUiThread(()->{
+            if(active&&generation==token&&controlState!=null)controlState.accept(state);
+        });
+    }
     void stop(){
-        listen(false);active=false;generation++;connected=false;live=false;
+        listen(false);active=false;generation++;connected=false;live=false;controlState=null;
         Channel c=channel,f=frames;channel=null;frames=null;
         if(c!=null||f!=null)new Thread(()->{
             if(c!=null)c.close();
@@ -81,7 +97,7 @@ final class Link {
     void original(String name,int id){
         int token=generation;
         serial.execute(()->{
-            try(Channel c=new Channel(prefs,true)){
+            try(Channel c=openChannel(true)){
                 byte[] data=c.call(new JSONObject().put("op","original").put("arg",name),null);
                 if(data.length==0)throw new IOException();
                 emit(token,"wallImage",id+","+JSONObject.quote(Base64.encodeToString(data,Base64.NO_WRAP)));
@@ -109,7 +125,7 @@ final class Link {
         try{
             Channel c=channel;
             if(c==null){
-                c=new Channel(prefs,false);
+                c=openChannel(false);
                 if(!active||token!=generation){c.close();return;}
                 channel=c;
             }
@@ -134,6 +150,7 @@ final class Link {
                     if(reply.has("today_apps"))statsAt=System.currentTimeMillis()+30000;
                     WatchJob.events(a,reply);
                 }
+                report(token,connected?reply:null);
                 emit(token,"linkState",reply.toString());
                 boolean watch="live".equals(reply.optString("preview"));
                 if(watch&&!live){live=true;video.execute(()->stream(token));}
@@ -149,6 +166,7 @@ final class Link {
             if(token!=generation)return;
             connected=false;live=false;
             if(channel!=null)channel.close();channel=null;
+            report(token,null);
             emit(token,"linkState","{\"offline\":true}");
             if(!status)emit(token,"response","{\"error\":\"Connection interrupted. Try again.\"}");
         }
@@ -161,7 +179,7 @@ final class Link {
         if(!listening)return;
         new Thread(()->{
             android.media.AudioTrack output=null;
-            try(Channel c=new Channel(prefs,true)){
+            try(Channel c=openChannel(true)){
                 int size=Math.max(9600,android.media.AudioTrack.getMinBufferSize(16000,4,2));
                 output=new android.media.AudioTrack(3,16000,4,2,size,android.media.AudioTrack.MODE_STREAM);
                 output.play();
@@ -177,7 +195,7 @@ final class Link {
         },"Preview audio").start();
     }
     private void stream(int token){
-        try(Channel c=new Channel(prefs,true)){
+        try(Channel c=openChannel(true)){
             frames=c;
             JSONObject q=new JSONObject().put("op","frame");
             while(active&&live&&token==generation){

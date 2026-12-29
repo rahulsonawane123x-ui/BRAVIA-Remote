@@ -135,8 +135,10 @@ window.installerStatus=(url,message)=>{
  $('hostLink').textContent=url?'Replace link':'Create 5-minute link';installerVersion()
 }
 
+window.mobileReady=()=>{if(sheet==='away')hide();page('remote');toast('Try the remote over mobile data for two minutes.')};
 window.mobileResult=text=>{
  const label=$('mobileResult');
+ if(sheet==='away'&&!label)hide();
  if(!label)return toast(text);
  label.textContent=text;
  document.querySelector('[data-action="testMobile"]').disabled=false
