@@ -57,6 +57,9 @@
             <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="bravialink" android:host="start"/></intent-filter>
         </activity>
         <activity android:name=".Photos" android:exported="false" android:excludeFromRecents="true"/>
+        <activity android:name=".AccessSetup" android:exported="false" android:excludeFromRecents="true"
+            android:launchMode="singleTask" android:taskAffinity=".setup"
+            android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
         <receiver android:name=".ReceiverBoot" android:exported="true" android:permission="android.permission.DUMP">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
         </receiver>

@@ -11,13 +11,8 @@ public class ConsentActivity extends Activity {
         if(!Preview.matches(getIntent())) { finish(); return; }
         Preview.consentVisible=true;
         if(state!=null)return;
-        if(getIntent().getBooleanExtra("audio",false)&&checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0)
-            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},2);
-        else capture();
-    }
-    @Override public void onRequestPermissionsResult(int request,String[] names,int[] results){
-        super.onRequestPermissionsResult(request,names,results);
-        if(request==2)capture();
+        // Missing audio access is managed from Settings. Only request screen sharing here.
+        capture();
     }
     private void capture(){
         if(!Preview.matches(getIntent())){finish();return;}

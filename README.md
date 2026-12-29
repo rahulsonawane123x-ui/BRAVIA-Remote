@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.15
+# BRAVIA Remote 3.19
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -13,7 +13,7 @@ See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.15.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.19.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
 4. Open the app again on home Wi-Fi or mobile data. A saved TV reconnects automatically when reachable. Use **Settings → Control from anywhere → Test mobile data** to try the remote on your carrier before leaving home.
@@ -25,6 +25,22 @@ To keep a compatible TV reachable with its screen off, open **Settings → Contr
 Hold **Power** or open **More → Power options** for standby and one-cycle **Deep turnoff**. Deep turnoff lets Android suspend the TV and its network. When the network is offline, use a nearby control to wake the TV. On supported phones, point the top of the phone at the TV and tap **IR** beside the Power button once. The same button switches an awake TV off.
 
 Tap the TV name to rename the room, reconnect, request a new Google TV code or forget the TV. Forgetting deletes this phone's pairing key. When BRAVIA Link is online it also disconnects the phone at the receiver. Google TV manages its own list of paired devices.
+
+## Permissions and setup
+
+Open **Settings → Permissions** in BRAVIA Remote. Phone controls work even while the TV is offline. TV controls show the paired receiver’s current state and open Android settings on the TV. Tap an allowed item to review or change it. Android groups some permissions under the app details page.
+
+On a regular APK install Android grants basic networking and device capabilities. The first phone launch explains optional notifications. The first phone approval on a new receiver offers missing photo, audio and notification permissions once. Reconnecting, updating and switching to Gyro do not open permission screens. If an optional feature is unavailable, choose **Settings → Permissions**. **Set up TV access** requests missing ordinary permissions together, then helps locate **BRAVIA Link Cursor & Lock**. Updates preserve pairing. Android requires approval for each new screen sharing session.
+
+**TV developer options** opens a notice on the TV. From there use **Open options** or **About TV**. If options are hidden, select the Android TV OS build seven times. Developer options are optional for normal use. Enabling them alone cannot grant permissions. Only authorize debugging from a trusted computer.
+
+### Optional Windows installer
+
+The 3.19 Windows bundle contains both signed APKs and **Install-Bravia.ps1**. Extract the bundle and run the script in PowerShell with Android platform-tools available and exactly one authorized TV and one phone connected. Use **-CheckOnly** to verify the APKs and device types without installing anything. The installer verifies the two release hashes before presenting **Install** and **Cancel**. The hashes apply to the packaged release only.
+
+**Install** requests Android runtime grants for phone notifications, TV photos, audio capture and TV notifications. It also requests BRAVIA Link’s screen wake operation on Android 14 or later. This can re-enable permissions you turned off. For updates that preserve revocations, use the ordinary APK installer. The computer is not needed for daily use.
+
+Optional boxes allow TV app usage, notification access for playback, receiver update requests and cursor preparation. Cursor preparation allows an overlay. On an unmanaged primary TV profile, it also allows restricted settings for BRAVIA Link if Android 13 or later has denied them. Select this only if you trust the receiver. If the cursor is off, Android opens Accessibility for you to choose **BRAVIA Link Cursor & Lock**. The service can read screen content and typed text and perform gestures. The installer leaves other accessibility services alone. It never confirms Accessibility or screen sharing for you.
 
 ## Find your controls
 
@@ -38,7 +54,7 @@ Tap the TV name to rename the room, reconnect, request a new Google TV code or f
 
 ## TV permissions
 
-BRAVIA Link runs in the background with no launcher entry. It handles the connection, device readings and actions that require TV access. The old dashboard and web control panel are gone. Use **Settings → TV permissions** in the phone app to open the corresponding Android screen on the TV. If Sony opens general settings, select the access listed below manually.
+BRAVIA Link runs in the background with no launcher entry. It handles the connection, device readings and actions that require TV access. The old dashboard and web control panel are gone. Use **Settings → Permissions** in the phone app to open the corresponding Android screen on the TV. If Sony opens general settings, select the access listed below manually.
 
 | Feature | What to enable on the TV |
 | --- | --- |
@@ -52,13 +68,9 @@ Only approve features you want. Keep the existing TV home accessibility service 
 
 ## Package details
 
-The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.14.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
+The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.19.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
 
 Both Gradle projects use the local Android debug certificate for development releases. Use your own signing setup before distribution. These are private, non-debuggable release builds. The projects use Android SDK 34, Java 17 and Gradle 8.9. To rebuild, configure the local SDK using ANDROID_HOME or local.properties, then run gradlew.bat :app:assembleRelease from phone. The build includes the receiver project and bundles its signed release inside the phone APK. The signing key is not in the source archive.
-
-### Permission setup
-
-After Link connects, the remote shows missing TV permissions. Continue opens the relevant TV screen. Approve the requested access there, then continue on the phone. Later hides the card. Reopen it in Settings → TV permissions. Pairing never grants special Android access. Every new screen capture needs consent.
 
 ### Motion pointer
 
@@ -81,6 +93,6 @@ Run the motion test from the phone folder with a JDK.
 1. Use the same trusted home Wi-Fi for both devices. Open **Settings → Install or update receiver** in BRAVIA Remote. Before pairing, choose **Install TV receiver** on the discovery screen.
 2. For a new TV or Link 3.8 and earlier, create a five-minute link. Use **Open on TV** after Google TV pairing or enter the displayed address in the TV browser. This temporary HTTP service shares the bundled APK only. Keep the app open. Close the sheet to end sharing.
 3. Choose **Download receiver**, open the APK and confirm Android’s installer. Review any prompt about installing from the browser. An existing installation must use the same signing key. Keep the existing installation in place to preserve trust. Use **Start installed receiver** on the landing page if required. First-time TVs still require pairing.
-4. For Link 3.9 or later, choose **Update from phone** or **Reinstall**. The saved encrypted connection carries the APK. The receiver checks its package, signer and version and rejects downgrades. If Android requests installation access for BRAVIA Link, review it on the TV and retry. Confirm the installer and wait for the connected version on your phone. No USB or debugging connection is needed for this flow.
+4. For Link 3.9 or later, choose **Update receiver** or **Reinstall receiver**. The saved encrypted connection carries the APK. The receiver checks its package, signer and version and rejects downgrades. If Android requests installation access for BRAVIA Link, review it on the TV and retry. Confirm the installer and wait for the connected version on your phone. No USB or debugging connection is needed for this flow.
 
 The TV must have Android package installation available. A first install also needs a TV browser capable of downloading APK files.

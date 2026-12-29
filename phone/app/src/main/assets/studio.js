@@ -14,7 +14,9 @@ function changeMode(next){
  const old=mode;modeOff();if(old===next)return;
  if(next==='gyro'){
   if(!R.canTilt())return toast('Gyroscope unavailable');
-  if(!hub.connected||!hub.guard||!hub.overlay)return features('permissions');
+  if(!hub.connected)return toast('Waiting for BRAVIA Link to connect.');
+  if(!cursorAllowed()||!hub.overlay)return toast('Check pointer access in Settings → Permissions.');
+  if(!hub.guard)return toast('The TV pointer is starting. Try again in a moment.');
   delete okButton.dataset.key;okButton.textContent='Click';
   cmd('center');R.gyro(true,true,pref('speed',1))
  }else{
@@ -77,7 +79,10 @@ function openPreview(){
  hide();page('remote');modeOff();
  $('panel').hidden=false;
  $('panel').innerHTML='<div class="bar"><strong>Live preview</strong>'+button('endPreview','Close')+'</div><img id="frame" hidden alt="TV preview"><small id="liveState"></small><div id="begin" class="stack">'+button('beginLive','Share picture','main')+'<button id="startAudio">Share picture and TV audio</button><small>Approve on the TV. Some apps block picture or audio.</small></div><div class="stack" hidden id="liveButtons"><div class="grid3">'+keyBtn(4,'Back')+keyBtn(85,'Play / pause')+keyBtn(3,'Home')+'</div><div class="grid2"><button id="expand">Fullscreen</button><button id="listen">Audio off</button>'+button('dimLive','Dim TV')+button('restore','Restore picture')+'</div><div id="panelOff">'+button('offLive','Picture off','wide')+'</div></div><button id="previewGuide" data-action="showGuide"></button>';
- $('startAudio').onclick=()=>{wantAudio=true;req('preview',{action:'startAudio'})};
+ $('startAudio').onclick=()=>{
+  if(hub.recordAudio===false)return toast('Enable Preview audio in Settings → Permissions, or share just the picture.');
+  wantAudio=true;req('preview',{action:'startAudio'})
+ };
  $('expand').onclick=()=>{$('panel').classList.add('cinema')};
  $('frame').onclick=()=>$('panel').classList.toggle('cinema');
  $('listen').onclick=()=>R.listen(!R.listening());
@@ -114,20 +119,23 @@ function installerVersion(){
  const version=hub.connected?hub.linkVersion:'';
  $('installedLink').textContent=version?'Connected · BRAVIA Link '+version:hub.connected?'Earlier receiver · Use the browser link once':'First install · Use the browser link';
  $('sendLink').hidden=!version;
- $('sendLink').textContent=version==='3.14'?'Reinstall 3.14':'Update from phone';
+ $('sendLink').textContent=version==='3.19'?'Reinstall receiver':'Update receiver';
  $('openLink').hidden=!ready()||!$('linkAddress').textContent;
 }
 function installerSheet(){
  show('installer','TV receiver',
-  '<div class="card inset"><small>Included with this phone app</small><h2>BRAVIA Link 3.14</h2><p id="installedLink"></p><button class="main wide" id="sendLink" hidden>Update from phone</button></div>'+
+  '<div class="card inset"><small>Included with this phone app</small><h2>BRAVIA Link 3.19</h2><p id="installedLink"></p></div>'+
+  accessNotice()+'<button class="main wide" id="sendLink" hidden>Update receiver</button>'+
   '<strong>Install over home Wi-Fi</strong><small>Use only on trusted Wi-Fi. This temporary HTTP link shares the receiver APK alone. Do not uninstall the existing receiver.</small>'+
   '<button id="hostLink">Create 5-minute link</button><strong id="linkAddress" style="overflow-wrap:anywhere"></strong><button id="openLink" class="main" hidden>Open on TV</button><p aria-live="polite" id="linkStatus"></p>'+
   '<small>Enter the link manually if the TV does not open it. Choose Download receiver, open the APK and review Android’s prompt. After installation, choose Start installed receiver in the TV browser if needed. Close this sheet to stop sharing.</small>');
  installerVersion();
  $('hostLink').onclick=()=>{R.receiver('host');$('linkStatus').textContent='Starting…'};
  $('openLink').onclick=()=>R.receiver('open');
- $('sendLink').onclick=()=>{R.receiver('update');installerStatus('','Sending signed receiver…');$('sendLink').disabled=true};
- closeAction=()=>R.receiver('stop')
+ $('sendLink').onclick=()=>{
+  beginUpdateAccess();R.receiver('update');installerStatus('','Sending signed receiver…');$('sendLink').disabled=true;
+ };
+ closeAction=()=>{accessUpdate=null;R.receiver('stop')}
 }
 window.installerStatus=(url,message)=>{
  if(sheet!=='installer')return;

@@ -31,14 +31,17 @@ public final class Approval extends Activity {
         String id=getIntent().getStringExtra("client");
         if(!waiting()||!pending.equals(id)){finish();return;}
         String name=getIntent().getStringExtra("name");
+        boolean initial=saved(this).isEmpty()&&!HubPrefs.prefs(this).getBoolean("accessOffered",false);
         String note=saved(this).isEmpty()?"":" This replaces the previously linked phone.";
+        if(initial)note+="\n\nAndroid may ask about TV photos, preview audio and notifications. You can skip these prompts.";
         AlertDialog box=new AlertDialog.Builder(this).setTitle("Allow "+name+" to connect?")
-            .setMessage("BRAVIA Remote can manage TV apps, screen time, wallpapers and family settings. Screen sharing always requires your permission."+note+"\n\nCheck that your phone shows "+id.substring(0,6)+".")
+            .setMessage("Match "+id.substring(0,6)+" on your phone. BRAVIA Remote can manage apps, screen time, wallpapers and family settings."+note+" Change access later in phone Settings → Permissions. Screen sharing needs approval each time.")
             .setNegativeButton("Cancel",(d,w)->finish())
             .setPositiveButton("Allow",(d,w)->{
                 if(waiting() && pending.equals(id)){
                     Preview.cancel(this);
-                    HubPrefs.prefs(this).edit().putString("owner3",id).apply();
+                    HubPrefs.prefs(this).edit().putString("owner3",id).putBoolean("accessOffered",true).apply();
+                    if(initial)try{startActivity(AccessSetup.request(this,"initial"));}catch(RuntimeException ignored){}
                 }
                 finish();
             }).setOnCancelListener(d->finish()).create();

@@ -85,3 +85,9 @@ aside{background:var(--bg-canvas);width:100%;max-width:560px;margin:0 auto;borde
 #fileProgress{overflow-wrap:anywhere}
 
 #irPower{font-size:13px;font-weight:700;letter-spacing:.02em;border-radius:50%;padding:0}header .device{min-width:0}header .device .copy{min-width:0}header>.row{flex-shrink:0}
+
+.accessNote p,.accessFoot{font-size:14px;line-height:1.5;margin:8px 0}
+#grants>.main{margin-top:16px}
+#grants .item{padding-block:12px}
+#grants .item small{line-height:1.35}
+#grants>.group:first-child{margin-top:2px}

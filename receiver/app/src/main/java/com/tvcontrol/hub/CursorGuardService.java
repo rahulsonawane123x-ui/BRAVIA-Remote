@@ -125,6 +125,12 @@ public class CursorGuardService extends AccessibilityService {
     public void onInterrupt() {}
 
     @Override
+    public boolean onUnbind(Intent intent) {
+        if (running == this) running = null;
+        return super.onUnbind(intent);
+    }
+
+    @Override
     public void onDestroy() {
         if (running == this) running = null;
         super.onDestroy();

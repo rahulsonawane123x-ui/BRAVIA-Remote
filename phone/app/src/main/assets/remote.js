@@ -80,7 +80,7 @@ function render(){
  $('connection').classList.toggle('online',ready());
  const name=hub.apps?.find(a=>a.pkg===tv.app)?.name||friendly[tv.app]||'TV audio';
  $('source').textContent=hub.title?(hub.source||name):'Now playing';
- $('title').textContent=hub.title||name;renderGuide();renderAccess();if(mode&&(!ready()||!hub.connected&&mode==='gyro'))modeOff();
+ $('title').textContent=hub.title||name;renderGuide();if(mode&&(!ready()||!hub.connected&&mode==='gyro'))modeOff();
  const playingIcon=iconCache[tv.app];$('mediaIcon').innerHTML=playingIcon?appImage({pkg:tv.app}):icon('sound');
  $('play').innerHTML=icon(hub.title?hub.playing?'pause':'resume':'play');
  $('camera').classList.toggle('live',hub.preview==='live');
@@ -99,13 +99,15 @@ function render(){
 window.receive=data=>{
  let prev=tv.phase;tv=data;
  if(!ready())hub={};
- if(data.phase==='search'&&prev!=='search'){if(prev)for(const k of ['nickname','order','favorites','notices','sonyNumbers','accessReviewed','dismissLink'])localStorage.removeItem(k);iconCache={};requested.clear();hide();page('remote')}
+ if(data.phase==='search'&&prev!=='search'){if(prev)for(const k of ['nickname','order','favorites','notices','sonyNumbers','dismissLink'])localStorage.removeItem(k);iconCache={};requested.clear();hide();page('remote')}
  render();
+ firstAccessNotice();
+ if(sheet==='permissions')refreshSheet();
  if(data.phase==='code'&&prev!=='code')$('code').focus();
 };
 window.linkState=data=>{
  hub=data.connected&&hub.connected?{...data,today_total:data.today_total??hub.today_total,today_minutes:data.today_minutes??hub.today_minutes,today_apps:data.today_apps??hub.today_apps,week_total:data.week_total??hub.week_total,week_apps:data.week_apps??hub.week_apps}:data;
- render();refreshSheet();if(sheet==='air'&&!hub.connected)hide()
+ render();refreshSheet();checkUpdateAccess();if(sheet==='air'&&!hub.connected)hide()
 };
 function start(target){hide();$('code').value='';R.pair(target)}
 $('ip').onkeydown=e=>{if(e.key==='Enter')document.querySelector('[data-action=connect]').click()};

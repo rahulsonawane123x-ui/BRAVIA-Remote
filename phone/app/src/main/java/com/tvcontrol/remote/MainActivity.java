@@ -39,7 +39,30 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] result){
         super.onRequestPermissionsResult(code,names,result);
-        if(code==41&&result.length>0)notifyUser(result[0]==0?"Notifications enabled":"Enable notifications in phone settings.");
+        if(code==41){
+            if(result.length>0)notifyUser(result[0]==0?"Notifications enabled":"You can allow alerts later in Settings.");
+            emit("accessChanged","");
+        }
+    }
+    private boolean alertsAllowed(){
+        return getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()
+            &&(Build.VERSION.SDK_INT<33||checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==0);
+    }
+    private void openPhoneSettings(boolean notifications){
+        android.content.Intent details=new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            android.net.Uri.parse("package:"+getPackageName()));
+        android.content.Intent page=notifications?new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()):details;
+        try{startActivity(page);}catch(RuntimeException ex){
+            try{startActivity(details);}catch(RuntimeException ignored){notifyUser("Open Android Settings and choose BRAVIA Remote.");}
+        }
+    }
+    private void requestAlerts(boolean manage){
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0
+            &&(!getPreferences(0).getBoolean("askedAlerts",false)||shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS))){
+            getPreferences(0).edit().putBoolean("askedAlerts",true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},41);
+        }else if(manage||!alertsAllowed())openPhoneSettings(true);
     }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
@@ -69,6 +92,10 @@ public final class MainActivity extends Activity {
     void update(String json){if(web!=null)web.evaluateJavascript("window.receive&&window.receive("+json+")",null);}
     void notifyUser(String text){if(web!=null)web.evaluateJavascript("window.toast&&window.toast("+JSONObject.quote(text)+")",null);}
     public final class Controls {
+        @JavascriptInterface public boolean alertsEnabled(){return alertsAllowed();}
+        @JavascriptInterface public void phoneAccess(boolean notifications){ui(()->{
+            if(notifications)requestAlerts(true);else openPhoneSettings(false);
+        });}
         @JavascriptInterface public boolean hasInfrared(){return infrared()!=null;}
         @JavascriptInterface public void infraredPower(boolean toggle){ui(()->{
             long now=SystemClock.elapsedRealtime();
@@ -142,8 +169,7 @@ public final class MainActivity extends Activity {
                 getSharedPreferences("remote",0).edit().putBoolean("wake",wake).putBoolean("locked",locked)
                     .putBoolean("timer",timer).putBoolean("limit",limit).apply();
                 try{WatchJob.schedule(MainActivity.this,on);}catch(Exception e){notifyUser("Couldn’t schedule TV alerts.");return;}
-                if(on&&Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
-                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},41);
+                if(on&&!alertsAllowed())requestAlerts(false);
                 else notifyUser("Notifications saved");
             });
         }
@@ -175,7 +201,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){
         web.evaluateJavascript("window.goBack&&window.goBack()",handled->{if(!"true".equals(handled))moveTaskToBack(true);});
     }
-    @Override protected void onResume(){super.onResume();tv.resume();}
+    @Override protected void onResume(){super.onResume();tv.resume();emit("accessChanged","");}
     @Override protected void onPause(){
         if(mobileCheck!=null)mobileCheck.finish("Mobile test ended.",false);
         tilt.hold(false);link.stop();tv.pause();super.onPause();

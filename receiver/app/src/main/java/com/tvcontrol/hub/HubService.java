@@ -592,11 +592,17 @@ public class HubService extends Service {
                     case "usage":i=new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);break;
                     case "overlay":i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));break;
                     case "media":i=new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);break;
-                    case "photos":i=new Intent(this,Photos.class);break;
+                    case "photos":case "audio":case "tvAlerts":case "setup":case "developer":
+                        i=AccessSetup.request(this,action);break;
+                    case "installUpdates":i=new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName()));break;
+                    case "appDetails":i=AccessSetup.details(this);break;
                     default:i=new Intent(Settings.ACTION_SETTINGS);
                 }
                 try{startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
-                catch(Exception ex){startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
+                catch(Exception ex){
+                    try{startActivity(AccessSetup.details(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
+                    catch(Exception unavailable){return out.put("error","Open TV Settings → Apps → BRAVIA Link to review access.");}
+                }
                 break;
             case "updateLink":return UpdateProvider.install(this,key,q,input);
             case "upload":
@@ -728,6 +734,8 @@ public class HubService extends Service {
     }
     private JSONObject state(String key,boolean details)throws Exception{
         JSONObject o=Phone.state(this,key).put("connected",true).put("linkVersion",getPackageManager().getPackageInfo(getPackageName(),0).versionName).put("direct",directAddress());
+        AccessSetup.status(this,o);
+        o.put("linkInstalledAt",getPackageManager().getPackageInfo(getPackageName(),0).lastUpdateTime);
         o.put("standbyAccess",standby.enabled()).put("standbyRestricted",standby.restricted()).put("canDeepOff",true);
         o.put("wp_on",HubPrefs.enabled(this)).put("wp_rot",HubPrefs.rotationMinutes(this))
             .put("wp_dim",HubPrefs.dimPercent(this)).put("wp_shuf",HubPrefs.shuffle(this))
