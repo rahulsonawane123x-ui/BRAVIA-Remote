@@ -24,7 +24,8 @@ final class Tilt implements SensorEventListener {
     void hold(boolean enable){
         manager.unregisterListener(this);
         motion.reset();last=previousStep=0;x=y=0;
-        active=enable && sensor!=null && manager.registerListener(this,sensor,SensorManager.SENSOR_DELAY_GAME);
+        // Request unbatched 100 Hz while pointing. Always integrate the real sensor timestamps.
+        active=enable && sensor!=null && manager.registerListener(this,sensor,cursor?10_000:SensorManager.SENSOR_DELAY_GAME,0);
         if(active&&gravity!=null)manager.registerListener(this,gravity,SensorManager.SENSOR_DELAY_GAME);
     }
     @Override public void onSensorChanged(SensorEvent e){

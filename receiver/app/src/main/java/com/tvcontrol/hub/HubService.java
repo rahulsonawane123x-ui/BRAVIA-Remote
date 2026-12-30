@@ -68,8 +68,7 @@ public class HubService extends Service {
     private WindowManager wm;
     private View cursorView;
     private WindowManager.LayoutParams cursorParams;
-    private float curX = 960f;
-    private float curY = 540f;
+    private CursorMotion cursor;
     private int screenW = 1920;
     private int screenH = 1080;
     private long lastSleepWarnMs = 0L;
@@ -84,7 +83,7 @@ public class HubService extends Service {
         }
     };
 
-    private final Runnable hideCursorTask = this::hideCursor;
+    private final Runnable hideCursorTask = this::checkCursorIdle;
 
     @Override
     public void onCreate() {
@@ -100,8 +99,7 @@ public class HubService extends Service {
         wm.getDefaultDisplay().getRealMetrics(dm);
         screenW = dm.widthPixels;
         screenH = dm.heightPixels;
-        curX = screenW / 2f;
-        curY = screenH / 2f;
+        cursor = new CursorMotion(screenW,screenH);
 
         running = true;
         if(!Approval.saved(this).isEmpty())relay.start(HubPrefs.prefs(this).getString("relay",""));
@@ -179,56 +177,86 @@ public class HubService extends Service {
     }
 
     // --- Cursor overlay ---
-    private void showOrMoveCursor(float dx, float dy) {
-        if (!Settings.canDrawOverlays(this)) return;
-        main.post(() -> {
-            if (cursorView == null) {
-                View dot = new View(this);
-                GradientDrawable d = new GradientDrawable();
-                d.setShape(GradientDrawable.OVAL);
-                d.setColor(0xE6FFFFFF);
-                d.setStroke(6, 0xFF38BDF8);
-                dot.setBackground(d);
-                int sz = 28;
-                cursorParams = new WindowManager.LayoutParams(
-                        sz, sz,
-                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                        PixelFormat.TRANSLUCENT);
-                cursorParams.alpha = 0.72f;
-                cursorParams.gravity = Gravity.TOP | Gravity.START;
-                cursorParams.x = Math.round(curX);
-                cursorParams.y = Math.round(curY);
-                try {
-                    wm.addView(dot, cursorParams);
-                    cursorView = dot;
-                } catch (Throwable ignored) {
-                    return;
-                }
+    private boolean framePending;
+    private long burstStart,lastMotion,updates,draws;
+    private final android.view.Choreographer.FrameCallback cursorFrame=this::renderCursor;
+    private void scheduleCursor(){
+        if(framePending)return;
+        framePending=true;
+        android.view.Choreographer.getInstance().postFrameCallback(cursorFrame);
+    }
+    private void showOrMoveCursor(float dx,float dy,boolean center){
+        main.post(()->{
+            if(!running)return;
+            long now=SystemClock.uptimeMillis();
+            if(center||now-lastMotion>600||updates==0){
+                burstStart=now;updates=draws=0;
             }
-            curX = Math.max(0f, Math.min(screenW - 28f, curX + dx));
-            curY = Math.max(0f, Math.min(screenH - 28f, curY + dy));
-            cursorParams.x = Math.round(curX);
-            cursorParams.y = Math.round(curY);
-            try {
-                wm.updateViewLayout(cursorView, cursorParams);
-            } catch (Throwable error) { android.util.Log.w("TVHub","Operation failed",error); }
-            main.removeCallbacks(hideCursorTask);
-            main.postDelayed(hideCursorTask, 8000L);
+            lastMotion=now;updates++;
+            if(center)cursor.center();else cursor.move(dx,dy);
+            scheduleCursor();
         });
     }
-
-    private void hideCursor() {
-        main.post(() -> {
-            if (cursorView != null) {
-                try {
-                    wm.removeView(cursorView);
-                } catch (Throwable error) { android.util.Log.w("TVHub","Operation failed",error); }
-                cursorView = null;
-            }
+    private void renderCursor(long frameNanos){
+        framePending=false;
+        if(!running||Preview.blockControl()){removeCursor();return;}
+        boolean more=cursor.frame();
+        int x=Math.round(cursor.x),y=Math.round(cursor.y);
+        if(cursorView==null){
+            if(!Settings.canDrawOverlays(this))return;
+            View dot=new View(this);
+            GradientDrawable d=new GradientDrawable();
+            d.setShape(GradientDrawable.OVAL);
+            d.setColor(0xE6FFFFFF);
+            d.setStroke(6,0xFF38BDF8);
+            dot.setBackground(d);
+            cursorParams=new WindowManager.LayoutParams(CursorMotion.SIZE,CursorMotion.SIZE,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                    |WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+            cursorParams.alpha=.72f;
+            cursorParams.gravity=Gravity.TOP|Gravity.START;
+            cursorParams.x=x;cursorParams.y=y;
+            try{
+                wm.addView(dot,cursorParams);cursorView=dot;draws++;
+                main.postDelayed(hideCursorTask,8000);
+            }catch(RuntimeException unavailable){return;}
+        }else if(cursorParams.x!=x||cursorParams.y!=y){
+            cursorParams.x=x;cursorParams.y=y;
+            try{wm.updateViewLayout(cursorView,cursorParams);draws++;}
+            catch(RuntimeException unavailable){removeCursor();return;}
+        }
+        if(more)scheduleCursor();
+    }
+    private void checkCursorIdle(){
+        long remaining=8000-(SystemClock.uptimeMillis()-lastMotion);
+        if(remaining>0)main.postDelayed(hideCursorTask,remaining);else removeCursor();
+    }
+    private void hideCursor(){main.post(this::removeCursor);}
+    private void removeCursor(){
+        main.removeCallbacks(hideCursorTask);
+        if(framePending)android.view.Choreographer.getInstance().removeFrameCallback(cursorFrame);
+        framePending=false;
+        cursor.finish();
+        if(cursorView!=null){
+            try{wm.removeView(cursorView);}catch(RuntimeException ignored){}
+            cursorView=null;
+        }
+    }
+    private void clickCursor(boolean hold){
+        main.post(()->{
+            CursorGuardService service=CursorGuardService.running;
+            if(!running||service==null||Preview.blockControl())return;
+            // Commit all motion ordered before this click, even between two display refreshes.
+            cursor.finish();
+            float x=cursor.x+CursorMotion.SIZE*.5f,y=cursor.y+CursorMotion.SIZE*.5f;
+            if(hold)service.longPressAt(x,y);else service.tapAt(x,y);
         });
+    }
+    @Override protected void dump(FileDescriptor fd,PrintWriter writer,String[] args){
+        // Debug counts only. Never include positions, titles or pairing information.
+        writer.println("Last pointer burst: updates="+updates+" layouts="+draws+
+            " inputMs="+(lastMotion-burstStart)+" visible="+(cursorView!=null));
     }
 
     private void performCursorCommand(String cmd, String arg, float dx, float dy) {
@@ -236,20 +264,17 @@ public class HubService extends Service {
         switch (cmd) {
             case "dpad": main.post(() -> { if(CursorGuardService.running!=null) CursorGuardService.running.navigate(arg); }); break;
             case "move":
-                showOrMoveCursor(dx * screenW / 1920f, dy * screenH / 1080f);
+                showOrMoveCursor(dx * screenW / 1920f, dy * screenH / 1080f,false);
                 break;
             case "center":
-                main.post(()->{curX=screenW/2f-14;curY=screenH/2f-14;});
-                showOrMoveCursor(0f, 0f);
+                showOrMoveCursor(0f,0f,true);
                 break;
             case "tap": {
-                CursorGuardService s = CursorGuardService.running;
-                if (s != null) main.post(()->s.tapAt(curX + 14f, curY + 14f));
+                clickCursor(false);
                 break;
             }
             case "hold_options": {
-                CursorGuardService s = CursorGuardService.running;
-                if (s != null) main.post(()->s.longPressAt(curX + 14f, curY + 14f));
+                clickCursor(true);
                 break;
             }
             case "back": {

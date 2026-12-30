@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.19
+# BRAVIA Remote 3.20
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -13,7 +13,7 @@ See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.19.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.20.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
 4. Open the app again on home Wi-Fi or mobile data. A saved TV reconnects automatically when reachable. Use **Settings → Control from anywhere → Test mobile data** to try the remote on your carrier before leaving home.
@@ -36,7 +36,7 @@ On a regular APK install Android grants basic networking and device capabilities
 
 ### Optional Windows installer
 
-The 3.19 Windows bundle contains both signed APKs and **Install-Bravia.ps1**. Extract the bundle and run the script in PowerShell with Android platform-tools available and exactly one authorized TV and one phone connected. Use **-CheckOnly** to verify the APKs and device types without installing anything. The installer verifies the two release hashes before presenting **Install** and **Cancel**. The hashes apply to the packaged release only.
+The 3.20 Windows bundle contains both signed APKs and **Install-Bravia.ps1**. Extract the bundle and run the script in PowerShell with Android platform-tools available and exactly one authorized TV and one phone connected. Use **-CheckOnly** to verify the APKs and device types without installing anything. The installer verifies the two release hashes before presenting **Install** and **Cancel**. The hashes apply to the packaged release only.
 
 **Install** requests Android runtime grants for phone notifications, TV photos, audio capture and TV notifications. It also requests BRAVIA Link’s screen wake operation on Android 14 or later. This can re-enable permissions you turned off. For updates that preserve revocations, use the ordinary APK installer. The computer is not needed for daily use.
 
@@ -68,18 +68,22 @@ Only approve features you want. Keep the existing TV home accessibility service 
 
 ## Package details
 
-The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.19.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
+The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.20.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
 
 Both Gradle projects use the local Android debug certificate for development releases. Use your own signing setup before distribution. These are private, non-debuggable release builds. The projects use Android SDK 34, Java 17 and Gradle 8.9. To rebuild, configure the local SDK using ANDROID_HOME or local.properties, then run gradlew.bat :app:assembleRelease from phone. The build includes the receiver project and bundles its signed release inside the phone APK. The signing key is not in the source archive.
 
 ### Motion pointer
 
-Enable pointer access and toggle Gyro. Aim the phone, tap the center button to select or hold it for options. Turn both toggles off for normal D-pad input.
+Enable pointer access and toggle Gyro. Aim the phone, tap the center button to select or hold it for options. Turn both toggles off for normal D-pad input. Adjust **Settings → Appearance & controls → Pointer speed** for Gyro and Touchpad.
 
-Run the motion test from the phone folder with a JDK.
+Version 3.20 requests 100 Hz gyroscope sampling while active. The actual rate depends on the phone. Both input modes use a separate authenticated connection so status checks and preview transfers do not queue ahead of movement. Up to twelve commands can travel before the phone needs a reply. The TV combines movement on each display refresh. Cellular delay and signal quality still affect response time.
 
-    javac -d build/motion app/src/main/java/com/tvcontrol/remote/AirMotion.java tests/AirMotionTest.java
+Run the pointer tests from the phone folder with a JDK.
+
+    javac -d build/motion app/src/main/java/com/tvcontrol/remote/AirMotion.java app/src/main/java/com/tvcontrol/remote/PointerPipe.java tests/AirMotionTest.java tests/PointerPipeTest.java ../receiver/app/src/main/java/com/tvcontrol/hub/CursorMotion.java ../receiver/tests/CursorMotionTest.java
     java -cp build/motion com.tvcontrol.remote.AirMotionTest
+    java -cp build/motion com.tvcontrol.remote.PointerPipeTest
+    java -cp build/motion com.tvcontrol.hub.CursorMotionTest
 
 ### Scenes, wallpaper editing and file transfer
 

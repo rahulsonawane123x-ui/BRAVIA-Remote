@@ -177,6 +177,7 @@ document.addEventListener('click',e=>{
 });
 function touchSurface(){
  const gyro=false,cursor=!!(hub.connected&&hub.guard&&hub.overlay);
+ if(cursor)cmd('pointer_ping');
  const surface=$("padZone");let point,delay,speed=pref('speed',1);
  function end(e){
   clearTimeout(delay);surface.classList.remove('pressed');
@@ -196,7 +197,7 @@ function touchSurface(){
   point.dx+=e.clientX-point.x;point.dy+=e.clientY-point.y;point.x=e.clientX;point.y=e.clientY;
   const {dx,dy}=point;if(!point.moved&&Math.hypot(dx,dy)<5)return;
   point.moved=true;
-  if(cursor)R.move(dx*3*speed,dy*3*speed);
+  if(cursor)R.move(dx*3.6*speed,dy*3.6*speed);
   else if(Math.max(Math.abs(dx),Math.abs(dy))>32)send(Math.abs(dx)>Math.abs(dy)?dx<0?21:22:dy<0?19:20);else return;
   point.dx=point.dy=0
  };

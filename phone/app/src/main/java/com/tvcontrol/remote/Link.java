@@ -18,8 +18,7 @@ final class Link {
     private volatile boolean active,live,connected;
     private volatile int generation;
     private long statsAt;
-    private boolean movePending;
-    private float x,y;
+    private final PointerPipe pointer=new PointerPipe(this::openPointer);
 
     static final class Channel implements Closeable {
         final SSLSocket socket;
@@ -39,15 +38,21 @@ final class Link {
             input=new DataInputStream(socket.getInputStream());
             output=new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
         }
-        byte[] call(JSONObject q,byte[] extra)throws Exception{
+        void write(JSONObject q,byte[] extra)throws Exception{
             if(extra!=null)q.put("size",extra.length);
             byte[] bytes=q.toString().getBytes(StandardCharsets.UTF_8);
             output.writeInt(bytes.length);output.write(bytes);
             if(extra!=null)output.write(extra);
             output.flush();
+        }
+        byte[] read(int limit)throws IOException{
             int n=input.readInt();
-            if(n<0||n>("original".equals(q.optString("op"))?12000000:2000000))throw new IOException();
+            if(n<0||n>limit)throw new IOException();
             byte[] result=new byte[n];input.readFully(result);return result;
+        }
+        byte[] call(JSONObject q,byte[] extra)throws Exception{
+            write(q,extra);
+            return read("original".equals(q.optString("op"))?12000000:2000000);
         }
         JSONObject json(JSONObject q,byte[] b)throws Exception{return new JSONObject(new String(call(q,b),StandardCharsets.UTF_8));}
         public void close(){try{socket.close();}catch(IOException ignored){}}
@@ -64,6 +69,36 @@ final class Link {
         MobileCheck current=trial;
         return new Channel(prefs,pinned||remote,remote,current);
     }
+    private PointerPipe.Connection openPointer()throws Exception{
+        int token=generation;
+        if(!active||!connected)throw new IOException();
+        Channel c=openChannel(true);
+        try{
+            if(token!=generation||!active||!connected)throw new IOException();
+            c.socket.setSoTimeout(6500);
+        }catch(Exception failed){c.close();throw failed;}
+        return new PointerPipe.Connection(){
+            private long lastNotice;
+            public void send(String action,float x,float y)throws Exception{
+                if(token!=generation||!active||!connected)throw new IOException();
+                JSONObject q=new JSONObject().put("op","command").put("action",action);
+                if("move".equals(action))q.put("x",x).put("y",y);
+                c.write(q,null);
+            }
+            public void receive()throws Exception{
+                byte[] reply=c.read(4096);
+                if(reply.length==0)throw new IOException();
+                if(reply.length>12){
+                    String error=new JSONObject(new String(reply,StandardCharsets.UTF_8)).optString("error");
+                    long now=android.os.SystemClock.elapsedRealtime();
+                    if(!error.isEmpty()&&now-lastNotice>4000){
+                        emit(token,"toast",JSONObject.quote(error));lastNotice=now;
+                    }
+                }
+            }
+            public void close(){c.close();}
+        };
+    }
     void ready(MobileCheck current,boolean away,java.util.function.Consumer<JSONObject> state){
         if(active)return;
         trial=current;remote=away;controlState=state;
@@ -77,6 +112,7 @@ final class Link {
     }
     void stop(){
         listen(false);active=false;generation++;connected=false;live=false;controlState=null;
+        pointer.reset();
         Channel c=channel,f=frames;channel=null;frames=null;
         if(c!=null||f!=null)new Thread(()->{
             if(c!=null)c.close();
@@ -107,9 +143,17 @@ final class Link {
     void request(String raw,String image){
         int token=generation;
         if(!active){a.notifyUser("Waiting for your TV");return;}
+        final JSONObject q;
+        try{q=new JSONObject(raw);}
+        catch(JSONException invalid){a.notifyUser("Please try again.");return;}
+        if(connected&&image.isEmpty()&&"command".equals(q.optString("op"))){
+            switch(q.optString("action")){
+                case "center":case "tap":case "hold_options":case "hide":case "pointer_ping":
+                    pointer.button(q.optString("action"));return;
+            }
+        }
         serial.execute(()->{
             try{
-                JSONObject q=new JSONObject(raw);
                 String op=q.getString("op");
                 if("link".equals(op)){poll(true);return;}
                 if("state".equals(op))statsAt=0;
@@ -136,6 +180,7 @@ final class Link {
             if(!active||token!=generation)return;
             if(status){
                 connected=reply.optBoolean("connected");
+                if(!connected)pointer.reset();
                 String direct=reply.optString("direct");
                 if(connected&&!direct.isEmpty()&&!HomeRoute.code(prefs).equals("IP6:"+direct)&&direct.matches("[23][a-fA-F0-9:]+")&&
                     (!prefs.contains("homeRoute")||HomeRoute.code(prefs).startsWith("IP6:"))){
@@ -164,7 +209,7 @@ final class Link {
             }
         }catch(Exception ex){
             if(token!=generation)return;
-            connected=false;live=false;
+            connected=false;live=false;pointer.reset();
             if(channel!=null)channel.close();channel=null;
             report(token,null);
             emit(token,"linkState","{\"offline\":true}");
@@ -206,18 +251,5 @@ final class Link {
         }catch(Exception ignored){}
         finally{frames=null;if(token==generation)live=false;}
     }
-    synchronized void move(float dx,float dy){
-        if(!active||!connected)return;
-        x+=dx;y+=dy;
-        if(movePending)return;
-        movePending=true;
-        int token=generation;
-        serial.execute(()->{
-            int px,py;
-            synchronized(this){px=(int)x;py=(int)y;x-=px;y-=py;movePending=false;}
-            if(px==0&&py==0)return;
-            try{transact(new JSONObject().put("op","command").put("action","move").put("x",px).put("y",py),null,token);}
-            catch(JSONException ignored){}
-        });
-    }
+    void move(float dx,float dy){if(active&&connected)pointer.move(dx,dy);}
 }

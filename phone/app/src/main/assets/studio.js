@@ -119,12 +119,12 @@ function installerVersion(){
  const version=hub.connected?hub.linkVersion:'';
  $('installedLink').textContent=version?'Connected · BRAVIA Link '+version:hub.connected?'Earlier receiver · Use the browser link once':'First install · Use the browser link';
  $('sendLink').hidden=!version;
- $('sendLink').textContent=version==='3.19'?'Reinstall receiver':'Update receiver';
+ $('sendLink').textContent=version==='3.20'?'Reinstall receiver':'Update receiver';
  $('openLink').hidden=!ready()||!$('linkAddress').textContent;
 }
 function installerSheet(){
  show('installer','TV receiver',
-  '<div class="card inset"><small>Included with this phone app</small><h2>BRAVIA Link 3.19</h2><p id="installedLink"></p></div>'+
+  '<div class="card inset"><small>Included with this phone app</small><h2>BRAVIA Link 3.20</h2><p id="installedLink"></p></div>'+
   accessNotice()+'<button class="main wide" id="sendLink" hidden>Update receiver</button>'+
   '<strong>Install over home Wi-Fi</strong><small>Use only on trusted Wi-Fi. This temporary HTTP link shares the receiver APK alone. Do not uninstall the existing receiver.</small>'+
   '<button id="hostLink">Create 5-minute link</button><strong id="linkAddress" style="overflow-wrap:anywhere"></strong><button id="openLink" class="main" hidden>Open on TV</button><p aria-live="polite" id="linkStatus"></p>'+
