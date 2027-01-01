@@ -20,6 +20,12 @@ const pref=(key,d=false)=>{try{return JSON.parse(localStorage.getItem(key)??'nul
 const save=(key,v)=>localStorage.setItem(key,JSON.stringify(v));
 function theme(dark){document.documentElement.dataset.theme=dark?'dark':'light';R.theme(dark)}
 theme(pref('dark',true));
+function applyAppearance(){
+ const palette=pref('palette','orbit'),dock=pref('dock','glass');
+ document.documentElement.dataset.palette=['orbit','ocean','aurora','rose'].includes(palette)?palette:'orbit';
+ document.documentElement.dataset.dock=['glass','solid','minimal'].includes(dock)?dock:'glass';
+}
+applyAppearance();
 const button=(id,title,style='',image='')=>`<button class="${style}" data-action="${id}">${image?icon(image):''}${esc(title)}</button>`;
 const keyBtn=(k,title,i='')=>`<button data-key="${k}">${i?icon(i):''}${esc(title)}</button>`;
 const item=(id,i,t,desc='')=>`<button class="item" data-action="${id}">${icon(i)}<span class="copy"><strong>${esc(t)}</strong>${desc?'<small>'+esc(desc)+'</small>':''}</span>${icon('next')}</button>`;
@@ -70,7 +76,7 @@ function render(){
  if(setup){
   const first=tv.phase==='search',code=tv.phase==='code',failed=tv.phase==='failed';
   $('greeting').textContent=first?'Find your TV':code?'Enter the TV code':failed?'Let’s try again':'Connecting to your TV';
-  $('intro').textContent=first?'Turn on your TV and connect this phone to the same Wi-Fi. Choose your TV below.':code?'Type the six letters and numbers shown on '+tv.name+'. You’ll only do this once.':failed?'Keep your TV on and request a new code.':'Look for a pairing code on '+tv.name+'.';
+  $('intro').textContent=first?'Turn on your Google TV or Android TV and connect both devices to the same Wi-Fi. Choose your TV below.':code?'Type the six letters and numbers shown on '+tv.name+'. You’ll only do this once.':failed?'Keep your TV on and request a new code.':'Look for a pairing code on '+tv.name+'.';
   $('search').hidden=!first;$('pairing').hidden=first;$('code').hidden=!code;
   $('submit').hidden=!code&&!failed;$('submit').textContent=failed?'Get a new code':'Pair TV';
   $('submit').disabled=code&&$('code').value.length!==6;$('pairError').textContent=tv.error||'';

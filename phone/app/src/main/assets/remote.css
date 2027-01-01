@@ -241,3 +241,24 @@ section.entering{animation:page-in .32s cubic-bezier(.16,1,.3,1);transform-origi
 #scroll{padding-bottom:24px;scroll-padding-bottom:32px}
 #remote{padding-bottom:32px}
 #nav{flex:none;position:relative;z-index:3}
+.appearance{color:var(--text-primary);border-color:var(--border-strong)}
+.appearance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#content .appearance-choice{min-height:52px;border:1px solid var(--border-subtle);border-radius:16px}
+#content .appearance-choice[aria-pressed=true]{background:var(--accent-brand-soft);border-color:var(--accent-brand);color:var(--text-primary);box-shadow:inset 0 0 0 1px var(--accent-brand)}
+.setup-note{padding:16px;border:var(--line);border-radius:16px;background:var(--bg-surface);margin-bottom:16px}
+.setup-note small{margin-top:4px}
+.setup-more,.advanced{border:var(--line);background:var(--bg-surface);padding:16px;border-radius:16px}
+.setup-more{margin-top:20px}.setup-more summary,.advanced summary{cursor:pointer;font-weight:600}
+.setup-more small,.advanced label{display:block;margin-top:12px}
+.advanced button{width:100%;margin-top:8px}
+[data-palette=ocean][data-theme=dark]{--accent-primary:#087df0;--accent-hover:#399aff;--accent-brand:#70bdff;--accent-brand-soft:#173e60}
+[data-palette=aurora][data-theme=dark]{--accent-primary:#0c977c;--accent-hover:#21af92;--accent-brand:#76e6cb;--accent-brand-soft:#143e38}
+[data-palette=rose][data-theme=dark]{--accent-primary:#ce438a;--accent-hover:#e35da1;--accent-brand:#ffacd2;--accent-brand-soft:#51273f}
+[data-palette=ocean]:not([data-theme=dark]){--accent-brand:#126bd1;--accent-brand-soft:#e6f3ff}
+[data-palette=aurora]:not([data-theme=dark]){--accent-brand:#007963;--accent-brand-soft:#dff8ef}
+[data-palette=rose]:not([data-theme=dark]){--accent-brand:#a22667;--accent-brand-soft:#ffeaf3}
+[data-dock=glass] #nav{background:color-mix(in srgb,var(--bg-surface) 72%,transparent);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}
+@supports not (background:color-mix(in srgb,red,transparent)){[data-dock=glass] #nav{background:var(--bg-surface)}}
+[data-dock=solid] #nav{background:var(--bg-surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-dock=minimal] #nav{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(max-width:390px){header{gap:4px}header .row{gap:4px}header .round{width:36px;height:36px}header .device{max-width:none}header .device .box{width:40px;height:40px}}

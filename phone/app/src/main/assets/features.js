@@ -92,6 +92,15 @@ function wallpapers(){
 }
 function features(id,el){
  const [kind,val]=id.split('-'),i=+val;
+ if(kind==='modeTheme'&&['dark','light'].includes(val)){
+  save('dark',val==='dark');theme(val==='dark');return features('appearance',el)
+ }
+ if(kind==='paletteTheme'&&['orbit','ocean','aurora','rose'].includes(val)){
+  save('palette',val);applyAppearance();return features('appearance',el)
+ }
+ if(kind==='dockTheme'&&['glass','solid','minimal'].includes(val)){
+  save('dock',val);applyAppearance();return features('appearance',el)
+ }
  if(['family','preview','sony','wallpaper','editor','folder'].includes(id)&&!hub.connected)return show('unavailable','Connect BRAVIA Link',missing());
  if(['open','options','up','down'].includes(kind)){
   const a=ordered[i];if(!a)return;
@@ -168,9 +177,16 @@ function features(id,el){
   return req('deepOff',{ref:String(deepUntil)});
  case 'energyMode':hide();page('remote');return req('settings',{action:'energy'});
 
- case 'device':return show(id,'Your TV',`<div class="row"><span class="box">${icon('tv')}</span><div><strong>${esc(tv.name)}</strong><small>${hub.connected?'Google TV and BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting automatically'}</small></div></div><p>Your pairing stays saved when the network changes. Set up Control from anywhere for mobile data.</p><label>Room name<input maxlength="32" id="nickname" value="${esc(pref('nickname','')||tv.name)}"></label>`+
- button('rename','Save name','main')+(!hub.connected&&ready()?button('link','Connect BRAVIA Link'):'')+button('away','Control from anywhere')+button('pauseLink',tv.phase==='paused'?'Resume connection':'Pause connection')+button('rescan','Reconnect')+button('resetPair','Pair again with a new code')+button('forget','Forget TV','danger'));
+ case 'device':return show(id,'Your TV',`<div class="row"><span class="box">${icon('tv')}</span><div><strong>${esc(tv.name)}</strong><small>${hub.connected?'Remote and BRAVIA Link connected':ready()?'TV remote connected':'Reconnecting automatically'}</small></div></div><p>Your paired TV is remembered when the network changes.</p>`+
+ button('pauseLink',tv.phase==='paused'?'Resume connection':'Pause connection','main')+button('rescan','Reconnect')+button('away','Control from anywhere')+
+ '<details class="advanced"><summary>Manage connection</summary><label>Room name<input maxlength="32" id="nickname" value="'+esc(pref('nickname','')||tv.name)+'"></label>'+
+ button('rename','Save name')+(!hub.connected&&ready()?button('link','Connect BRAVIA Link'):'')+button('resetPair','Pair again with a new code')+button('forget','Forget TV','danger')+'</details>');
  case 'rename':save('nickname',$('nickname').value.trim());hide();return render();
+ case 'appearance':{
+  const color=pref('palette','orbit'),dock=pref('dock','glass'),dark=pref('dark',true);
+  const choices=(values,current,prefix)=>values.map(([value,label])=>'<button data-action="'+prefix+'-'+value+'" aria-pressed="'+(current===value)+'" class="appearance-choice">'+label+'</button>').join('');
+  return show(id,'Make it yours','<p>Choose your colours and dock. Your choices stay on this phone.</p><h3>Day & night</h3><div class="appearance-grid">'+choices([['light','Day'],['dark','Night']],dark?'dark':'light','modeTheme')+'</div><h3>Colour</h3><div class="appearance-grid">'+choices([['orbit','Orbit'],['ocean','Ocean'],['aurora','Aurora'],['rose','Rose']],color,'paletteTheme')+'</div><h3>Dock style</h3><div class="appearance-grid">'+choices([['glass','Glass'],['solid','Solid'],['minimal','Minimal']],dock,'dockTheme')+'</div>');
+ }
  case 'resetPair':return show(id,'Pair again?','<p>Your current key will be replaced after you enter the new code on this TV.</p>'+button('newCode','Show new code','main'));
  case 'newCode':return start('');
  case 'forget':return show(id,'Forget this TV?','<p>Automatic reconnection will stop. You’ll need to pair again to use this TV. Your TV settings and photos will stay in place.</p>'+button('forgetNow','Forget TV','danger')+button('close','Cancel'));
