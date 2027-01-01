@@ -382,6 +382,19 @@ final class TvRemote {
             try{send(s,msg);}catch(IOException e){close(s);}
         });
     }
+    // One deliberate remote press. Never replay on reconnect or fall back to Accessibility.
+    void previewOK(){
+        if(!visible||linkOnly||!googleReady||!"ready".equals(phase)||socket==null){
+            activity.notifyUser("Confirm screen sharing on the TV.");return;
+        }
+        SSLSocket current=socket;int id=generation;
+        long when=android.os.SystemClock.elapsedRealtime();
+        writer.execute(()->{
+            if(id!=generation||current!=socket||android.os.SystemClock.elapsedRealtime()-when>500)return;
+            try{send(current,new Wire().put(10,new Wire().put(1,23).put(2,3)));}
+            catch(IOException e){close(current);}
+        });
+    }
     void key(int key,int direction){
         if(key<1 || key>304 || direction<1 || direction>3)return;
         if(linkOnly){

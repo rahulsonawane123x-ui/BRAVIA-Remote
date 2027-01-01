@@ -64,7 +64,7 @@ final class HubPrefs {
     }
 
     static int rotationMinutes(Context ctx) {
-        return prefs(ctx).getInt("wp_rotation_mins", 30);
+        return prefs(ctx).getInt("wp_rotation_mins", 0);
     }
 
     static void setRotationMinutes(Context ctx, int mins) {
@@ -80,7 +80,7 @@ final class HubPrefs {
     }
 
     static boolean shuffle(Context ctx) {
-        return prefs(ctx).getBoolean("wp_shuffle", true);
+        return prefs(ctx).getBoolean("wp_shuffle", false);
     }
 
     static void setShuffle(Context ctx, boolean on) {
@@ -96,13 +96,6 @@ final class HubPrefs {
     }
 
     // --- Parental Controls ---
-    static boolean adultGuard(Context ctx) {
-        return prefs(ctx).getBoolean("adult_guard", false);
-    }
-
-    static void setAdultGuard(Context ctx, boolean on) {
-        prefs(ctx).edit().putBoolean("adult_guard", on).apply();
-    }
 
     static int dailyLimitMinutes(Context ctx) {
         return prefs(ctx).getInt("daily_limit_mins", 0);

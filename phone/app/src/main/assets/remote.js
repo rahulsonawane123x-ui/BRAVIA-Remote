@@ -114,19 +114,20 @@ $('ip').onkeydown=e=>{if(e.key==='Enter')document.querySelector('[data-action=co
 $('code').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-F0-9]/g,'');$('submit').disabled=e.target.value.length!==6};
 $('code').onkeydown=e=>{if(e.key==='Enter'&&!$('submit').disabled)$('submit').click()};
 function repeat(el,e){
- if(activeKey)return;e.preventDefault();haptic();el.setPointerCapture(e.pointerId);
+ if(activeKey||!e.isPrimary||e.button!==0)return;e.preventDefault();haptic();el.setPointerCapture(e.pointerId);
  const key=+el.dataset.key;el.classList.add('pressed');
  let held=false;let delay=setTimeout(()=>{held=true;send(key,1)},460);
  activeKey=el;
  const finish=ev=>{
-  if(activeKey!==el)return;
+  if(activeKey!==el||ev.pointerId!==e.pointerId)return;
   activeKey=null;clearTimeout(delay);el.classList.remove('pressed');
   // Android can synthesize a zero-detail click after pointerup. Only a standalone click is a new key.
   el.lastPointer=performance.now();
-  if(held)send(key,2);else if(ev.type==='pointerup')send(key);
-  el.onpointerup=el.onlostpointercapture=el.onpointercancel=null;dialTimer()
+  if(held)send(key,2);else if(ev.type==='pointerup'&&Math.hypot(e.clientX-ev.clientX,e.clientY-ev.clientY)<24)send(key);
+  el.onpointerup=el.onlostpointercapture=el.onpointercancel=el.onpointermove=null;dialTimer()
  };
  el.onpointerup=el.onlostpointercapture=el.onpointercancel=finish
+ el.onpointermove=ev=>{if(Math.hypot(e.clientX-ev.clientX,e.clientY-ev.clientY)>=24)finish(ev)};
 }
 const holdable=[19,20,21,22,23,24,25,166,167,67,89,90];
 const hasIR=typeof R.hasInfrared==='function'&&R.hasInfrared();
@@ -140,6 +141,26 @@ $('power').addEventListener('pointerdown',e=>{
 for(const event of ['pointerup','pointercancel','pointerleave'])$('power').addEventListener(event,()=>clearTimeout(powerHold));
 $('power').oncontextmenu=e=>e.preventDefault();
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-key]');if(el&&holdable.includes(+el.dataset.key))repeat(el,e)});
+// A cancelled swipe must never fire a wallpaper or confirmation button on release.
+let pressTarget=null;
+document.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('button');
+ if(!pressTarget?.active)pressTarget=null;
+ if(!b||!b.closest('#walls,#content,#previewPrompt'))return;
+ if(pressTarget&&pressTarget.active)pressTarget.cancel=true;
+ else pressTarget={b,id:e.pointerId,x:e.clientX,y:e.clientY,active:true,cancel:!e.isPrimary||e.button!==0};
+},true);
+for(const type of ['pointermove','pointerup','pointercancel'])document.addEventListener(type,e=>{
+ const p=pressTarget;if(!p||!p.active||p.id!==e.pointerId)return;
+ if(type==='pointercancel'||Math.hypot(e.clientX-p.x,e.clientY-p.y)>12)p.cancel=true;
+ if(type!=='pointermove'){p.active=false;p.time=performance.now()}
+},true);
+document.addEventListener('click',e=>{
+ const p=pressTarget;
+ if(!p||p.active||performance.now()-p.time>550||(!e.detail&&!(e.pointerId>0)))return;
+ pressTarget=null;
+ if(p.cancel||e.target.closest('button')!==p.b){e.preventDefault();e.stopImmediatePropagation()}
+},true);
 document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el||el.disabled)return;
  if(el.id==='power'&&(performance.now()<skipPowerUntil||Date.now()<powerUntil||Date.now()<deepUntil))return;
@@ -180,6 +201,7 @@ function touchSurface(){
  if(cursor)cmd('pointer_ping');
  const surface=$("padZone");let point,delay,speed=pref('speed',1);
  function end(e){
+  if(e&&point?.id!==e.pointerId)return;
   clearTimeout(delay);surface.classList.remove('pressed');
   if(!point)return;
   if(gyro){R.gyro(false,false,1);if(cursor)cmd('hide')}
@@ -188,12 +210,12 @@ function touchSurface(){
  }
  cleanupTouch=()=>{end();if(cursor)cmd("hide")};
  surface.onpointerdown=e=>{
-  if(point)return;surface.setPointerCapture(e.pointerId);haptic();surface.classList.add('pressed');point={x:e.clientX,y:e.clientY,dx:0,dy:0};
+  if(point||!e.isPrimary||e.button!==0)return;surface.setPointerCapture(e.pointerId);haptic();surface.classList.add('pressed');point={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};
   if(gyro)R.gyro(true,cursor,speed);
   else delay=setTimeout(()=>{if(point&&!point.moved){haptic();point.moved=true;if(cursor)cmd('hold_options');else{point.held=true;send(23,1)}}},600)
  };
  surface.onpointermove=e=>{
-  if(gyro||!point)return;
+  if(gyro||!point||point.id!==e.pointerId)return;
   point.dx+=e.clientX-point.x;point.dy+=e.clientY-point.y;point.x=e.clientX;point.y=e.clientY;
   const {dx,dy}=point;if(!point.moved&&Math.hypot(dx,dy)<5)return;
   point.moved=true;

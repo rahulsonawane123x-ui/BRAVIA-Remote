@@ -10,7 +10,7 @@ function harness(){
     const c={
         window:{},hub:{connected:true,recordAudio:false,tvAlertRuntime:true,tvAlerts:true,photos:true,
             overlay:true,access:true,guard:false,usage:true,installUpdates:true,screenWake:false,
-            linkInstalledAt:10,linkVersion:'3.20'},
+            linkInstalledAt:10,linkVersion:'3.21'},
         tv:{phase:'search',saved:false},sheet:'',
         button:(id,label)=>id+' '+label,item:(id,_icon,title,desc)=>id+' '+title+' '+desc,
         group:(label,html)=>label+' '+html,show:(id,_title,html)=>{c.sheet=id;c.html=html},
@@ -89,7 +89,7 @@ test('Guided setup offers the correct accessibility service and stops when allow
 });
 test('Gyro never opens Permissions while disconnected, denied or rebinding',()=>{
     const {c,calls}=harness();
-    const element={dataset:{},classList:{remove(){}},setAttribute(){}};
+    const element={dataset:{},classList:{remove(){}},setAttribute(){},addEventListener(){}};
     c.document={querySelector:()=>element,querySelectorAll:()=>[],addEventListener(){}};
     c.$=()=>element;c.clearTimeout=clearTimeout;
     c.R.canTilt=()=>true;c.R.gyro=on=>calls.push(on);

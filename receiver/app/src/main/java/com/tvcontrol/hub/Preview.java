@@ -57,7 +57,15 @@ public class Preview extends Service {
                 ui.post(()->{ if(active==service) service.dim("dim".equals(action)); });
             }
         }
-        return "{\"preview\":\""+status(key)+"\"}";
+        return describe(new org.json.JSONObject(),key).toString();
+    }
+    static synchronized org.json.JSONObject describe(org.json.JSONObject out,String key){
+        try{
+            boolean waiting=pending()&&owner.equals(key);
+            out.put("preview",status(key)).put("previewRequest",waiting?request:"")
+               .put("previewPrompt",waiting&&consentVisible&&!Approval.waiting()&&deadline-SystemClock.elapsedRealtime()>2500);
+        }catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
+        return out;
     }
 
     private volatile boolean running;

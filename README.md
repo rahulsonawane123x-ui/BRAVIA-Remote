@@ -1,4 +1,4 @@
-# BRAVIA Remote 3.20
+# BRAVIA Remote 3.21
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
@@ -9,11 +9,11 @@ An independent Android phone remote for compatible Google TVs, with optional Son
 | relay | Optional privately hosted TLS relay for a single household |
 | helper | Optional home computer relay and Wake-on-LAN |
 
-See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake and pause instructions. No helper is required at home. Wallpaper and CineJoy integrations require compatible third-party TV apps. This repository does not include them.
+See [Control from anywhere](REMOTE.md) for mobile data, private networking, wake and pause instructions. No helper is required at home. Wallpapers require the compatible TV home launcher, which is distributed separately.
 
 ## On your Android phone
 
-1. Install **BRAVIA-Remote-3.20.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
+1. Install **BRAVIA-Remote-3.21.apk** over your existing BRAVIA Remote. Keeping the old installation preserves a saved Google TV pairing.
 2. Turn on your TV and join the same home Wi-Fi. Open BRAVIA Remote and choose your TV. If already paired, the remote opens automatically.
 3. If prompted, enter the six characters Google TV shows. For the extra controls, match the short label shown on both devices and choose **Allow** on the TV with its physical remote. There is no second code to type.
 4. Open the app again on home Wi-Fi or mobile data. A saved TV reconnects automatically when reachable. Use **Settings → Control from anywhere → Test mobile data** to try the remote on your carrier before leaving home.
@@ -36,7 +36,7 @@ On a regular APK install Android grants basic networking and device capabilities
 
 ### Optional Windows installer
 
-The 3.20 Windows bundle contains both signed APKs and **Install-Bravia.ps1**. Extract the bundle and run the script in PowerShell with Android platform-tools available and exactly one authorized TV and one phone connected. Use **-CheckOnly** to verify the APKs and device types without installing anything. The installer verifies the two release hashes before presenting **Install** and **Cancel**. The hashes apply to the packaged release only.
+The 3.21 Windows bundle contains both signed APKs and **Install-Bravia.ps1**. Extract the bundle and run the script in PowerShell with Android platform-tools available and exactly one authorized TV and one phone connected. Use **-CheckOnly** to verify the APKs and device types without installing anything. The installer verifies the two release hashes before presenting **Install** and **Cancel**. The hashes apply to the packaged release only.
 
 **Install** requests Android runtime grants for phone notifications, TV photos, audio capture and TV notifications. It also requests BRAVIA Link’s screen wake operation on Android 14 or later. This can re-enable permissions you turned off. For updates that preserve revocations, use the ordinary APK installer. The computer is not needed for daily use.
 
@@ -48,8 +48,9 @@ Optional boxes allow TV app usage, notification access for playback, receiver up
 - **Touchpad** uses swipes until pointer access is enabled. With access, slide to move, tap to click or hold for options. Gyro uses the center button for click and hold. Set the sensitivity under Appearance & controls.
 - **Apps** lists launchable TV apps. Tap to launch or use the three dots for favorites, TV app info and locks. Edit changes the order. Without the receiver, this page has streaming shortcuts.
 - **Activity** shows today and the past seven days of foreground app use, excluding the home launcher and system UI. Daily limits use this same measure. The TV runs the sleep timer while connected to Link when you set it. The fallback phone timer needs Wi-Fi and can be delayed.
-- **Settings** includes appearance, vibration, alerts, wallpapers, live preview, TV permissions and family controls. The family PIN is separate from pairing. Enter the current PIN on the phone to change it. Unlocking an app on TV lasts 30 minutes. The 18+ warning is for CineJoy. The guide uses available playback metadata and personal notes. Google Search opens in a browser when you tap the lookup button.
-- **Wallpapers** edits a phone photo at 1920 × 1080 with fill, fit, glass blur, rotation, zoom and repositioning. The TV stores the result for the compatible home launcher. You can also import accessible TV and USB folders, choose a photo, remove it, or set rotation, dimming and shuffle.
+- **Settings** includes appearance, vibration, alerts, wallpapers, live preview, TV permissions and family controls. The family PIN is separate from pairing. Enter the current PIN on the phone to change it. Unlocking an app on TV lasts 30 minutes. The guide uses available playback metadata and personal notes. Google Search opens in a browser when you tap the lookup button.
+- **Wallpapers** edits a phone photo at 1920 × 1080 with fill, fit, glass blur, rotation, zoom and repositioning. Import from TV and USB folders, choose a fixed photo, adjust dimming or remove a saved copy. Version 3.21 stops automatic photo rotation and shuffle.
+- **Live preview** asks for each session. Read the Android prompt on the TV and use the arrows to select the desired option. The phone's Allow button sends a single OK through the paired Google TV remote for the current pending request. It confirms whichever option the TV has selected. If the TV blocks remote input, use its own remote.
 - **Notifications** are optional. Android schedules background checks about every 15 minutes and may delay them. The app checks more often while open.
 
 ## TV permissions
@@ -68,7 +69,7 @@ Only approve features you want. Keep the existing TV home accessibility service 
 
 ## Package details
 
-The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.20.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
+The phone APK is the only APK for the phone. **BRAVIA-Link-TV-3.21.apk** updates the existing **com.tvcontrol.hub** installation on the TV, preserving its data. It has no launcher icon. It starts on update and boot when the package is enabled. For a fresh installation, start the receiver by restarting the TV after installation or use the explicit start broadcast from an authorized Android debugging session.
 
 Both Gradle projects use the local Android debug certificate for development releases. Use your own signing setup before distribution. These are private, non-debuggable release builds. The projects use Android SDK 34, Java 17 and Gradle 8.9. To rebuild, configure the local SDK using ANDROID_HOME or local.properties, then run gradlew.bat :app:assembleRelease from phone. The build includes the receiver project and bundles its signed release inside the phone APK. The signing key is not in the source archive.
 
@@ -76,7 +77,7 @@ Both Gradle projects use the local Android debug certificate for development rel
 
 Enable pointer access and toggle Gyro. Aim the phone, tap the center button to select or hold it for options. Turn both toggles off for normal D-pad input. Adjust **Settings → Appearance & controls → Pointer speed** for Gyro and Touchpad.
 
-Version 3.20 requests 100 Hz gyroscope sampling while active. The actual rate depends on the phone. Both input modes use a separate authenticated connection so status checks and preview transfers do not queue ahead of movement. Up to twelve commands can travel before the phone needs a reply. The TV combines movement on each display refresh. Cellular delay and signal quality still affect response time.
+Version 3.21 requests 100 Hz gyroscope sampling while active. The actual rate depends on the phone. Both input modes use a separate authenticated connection so status checks and preview transfers do not queue ahead of movement. Up to twelve commands can travel before the phone needs a reply. The TV combines movement on each display refresh. Cellular delay and signal quality still affect response time.
 
 Run the pointer tests from the phone folder with a JDK.
 

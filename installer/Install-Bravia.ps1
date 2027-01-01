@@ -1,4 +1,4 @@
-# Optional Windows installer for the signed 3.20 release. No service stays on the PC.
+# Optional Windows installer for the signed 3.21 release. No service stays on the PC.
 [CmdletBinding()]
 param([switch]$CheckOnly)
 $ErrorActionPreference='Stop'
@@ -12,11 +12,11 @@ if(!$adb){
     }
 }
 if(!$adb){throw 'Android platform-tools is required for this optional USB installer.'}
-$phoneApk=Join-Path $PSScriptRoot 'BRAVIA-Remote-3.20.apk'
-$tvApk=Join-Path $PSScriptRoot 'BRAVIA-Link-TV-3.20.apk'
+$phoneApk=Join-Path $PSScriptRoot 'BRAVIA-Remote-3.21.apk'
+$tvApk=Join-Path $PSScriptRoot 'BRAVIA-Link-TV-3.21.apk'
 function Test-BraviaPackageFiles {
-    if((Get-FileHash -LiteralPath $phoneApk -Algorithm SHA256).Hash -ne 'D59805894E99175C415C81D21A965582EA2BE2A357954E19FAE883EE1196BF38' -or
-       (Get-FileHash -LiteralPath $tvApk -Algorithm SHA256).Hash -ne 'F062E0424B8AE7D27B5AD11AC9C0BF82B06C89210CDABE2DE96E07BA6AE0E0BE'){
+    if((Get-FileHash -LiteralPath $phoneApk -Algorithm SHA256).Hash -ne '845CA884A5165029DC6C633D61C217FAA28BA524FF796F0FAAA2F02CBB797D12' -or
+       (Get-FileHash -LiteralPath $tvApk -Algorithm SHA256).Hash -ne 'D663C217DED868843DFA17FD93A4186F8A87036A0A050A11222276BE9E8B4CBB'){
         throw 'Files differ from the signed release. Installation cancelled.'
     }
 }
@@ -39,7 +39,7 @@ $message="Phone  $($phone.Model)    |    TV  $($tv.Model)"
 if($CheckOnly){Write-Output "Verified release APKs and detected $message";return}
 Add-Type -AssemblyName System.Windows.Forms
 $form=New-Object System.Windows.Forms.Form
-$form.Text='BRAVIA Remote 3.20'
+$form.Text='BRAVIA Remote 3.21'
 $form.StartPosition='CenterScreen'
 $form.FormBorderStyle='FixedDialog'
 $form.MaximizeBox=$false

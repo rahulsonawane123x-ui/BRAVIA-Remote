@@ -194,6 +194,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void submit(String code){ui(()->tv.submit(code));}
         @JavascriptInterface public void forget(){ui(MainActivity.this::forgetLocal);}
         @JavascriptInterface public void send(int key,int dir){ui(()->tv.key(key,dir));}
+        @JavascriptInterface public void previewOK(){ui(()->{if(hasWindowFocus())tv.previewOK();});}
         @JavascriptInterface public void launch(String uri){ui(()->tv.launch(uri));}
         @JavascriptInterface public void type(String text){ui(()->tv.text(text));}
         @JavascriptInterface public void tap(){ui(()->web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP));}

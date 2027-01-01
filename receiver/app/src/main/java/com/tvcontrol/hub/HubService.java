@@ -89,6 +89,7 @@ public class HubService extends Service {
     public void onCreate() {
         super.onCreate();
         startForegroundCompat();
+        migrateStaticPhotos();
         standby=new NetworkStandby(this,main);
         android.content.IntentFilter screens=new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
         screens.addAction(Intent.ACTION_SCREEN_OFF);
@@ -169,11 +170,19 @@ public class HubService extends Service {
         ctx.sendBroadcast(i, HubPrefs.PERM_BRIDGE);
     }
 
-    static void broadcastAdultMode(Context ctx, boolean on) {
-        Intent i = new Intent(HubPrefs.ACTION_ADULT_MODE)
-                .setPackage("com.cinejoy.tv")
-                .putExtra("adult_guard", on);
-        ctx.sendBroadcast(i, HubPrefs.PERM_BRIDGE);
+    private void migrateStaticPhotos(){
+        android.content.SharedPreferences prefs=HubPrefs.prefs(this);
+        if(prefs.getBoolean("staticPhotos321",false))return;
+        boolean wasRotating=prefs.getInt("wp_rotation_mins",30)>0;
+        if(prefs.getBoolean("adult_guard",false)){
+            // Clear the old opt-in once. New family settings no longer send this option.
+            sendBroadcast(new Intent(HubPrefs.ACTION_ADULT_MODE).setPackage("com.cinejoy.tv")
+                .putExtra("adult_guard",false),HubPrefs.PERM_BRIDGE);
+        }
+        prefs.edit().remove("adult_guard").putInt("wp_rotation_mins",0).putBoolean("wp_shuffle",false)
+            .putBoolean("staticPhotos321",true).apply();
+        if(wasRotating&&!WallpaperManagerUtil.savedWallpapers(this).isEmpty())
+            WallpaperManagerUtil.pushToLauncher(this,null,false);
     }
 
     // --- Cursor overlay ---
@@ -577,6 +586,8 @@ public class HubService extends Service {
                 Preview.cancel(this);hideCursor();HubPrefs.prefs(this).edit().remove("owner3").apply();break;
             case "command":
                 if(Preview.blockControl())return out.put("error","Finish approval on the TV first.");
+                if(("tap".equals(action)||"hold_options".equals(action))&&CursorGuardService.running==null)
+                    return out.put("error","Turn on Cursor & Lock in TV accessibility settings.");
                 performCursorCommand(action,arg,(float)q.optDouble("x",0),(float)q.optDouble("y",0));break;
             case "relay":
                 String route=q.optString("code");
@@ -659,9 +670,9 @@ public class HubService extends Service {
                     }else{pick=arg;HubPrefs.setEnabled(this,true);}
                 }else if("save".equals(action)){
                     HubPrefs.setEnabled(this,q.getBoolean("on"));
-                    HubPrefs.setRotationMinutes(this,q.getInt("rotation"));
+                    HubPrefs.setRotationMinutes(this,0);
                     HubPrefs.setDimPercent(this,q.getInt("dim"));
-                    HubPrefs.setShuffle(this,q.getBoolean("shuffle"));
+                    HubPrefs.setShuffle(this,false);
                 }
                 WallpaperManagerUtil.pushToLauncher(this,pick,"next".equals(action));break;
             case "icons":
@@ -725,8 +736,6 @@ public class HubService extends Service {
         for(String pkg:HubPrefs.lockedPackages(this))if(!next.contains(pkg))HubPrefs.setLockedPackage(this,pkg,false);
         for(String pkg:next)HubPrefs.setLockedPackage(this,pkg,true);
         HubPrefs.setDailyLimitMinutes(this,limit);
-        boolean adult=q.optBoolean("adult");
-        HubPrefs.setAdultGuard(this,adult);broadcastAdultMode(this,adult);
         return o.put("ok",true);
     }
 
@@ -768,7 +777,7 @@ public class HubService extends Service {
         JSONArray names=new JSONArray();
         for(File f:WallpaperManagerUtil.savedWallpapers(this))names.put(f.getName());
         o.put("folders",folders());
-        o.put("images",names).put("daily_limit",HubPrefs.dailyLimitMinutes(this)).put("adult_guard",HubPrefs.adultGuard(this));
+        o.put("images",names).put("daily_limit",HubPrefs.dailyLimitMinutes(this));
         o.put("hasPin",HubPrefs.hasPin(this)).put("locks",new JSONArray(HubPrefs.lockedPackages(this)));
         o.put("remaining",Math.max(0,HubPrefs.sleepDeadlineMs(this)-System.currentTimeMillis()));
         o.put("usage",StatsUtil.hasUsageAccess(this));

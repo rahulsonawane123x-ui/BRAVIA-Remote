@@ -47,7 +47,7 @@ function activity(){
 function settings(){
  setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('installer','tv','Install or update receiver',hub.linkVersion?'BRAVIA Link '+hub.linkVersion:'From this phone')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic · Wi-Fi and mobile data':'Use home Wi-Fi to enable')+item('permissions','check','Permissions','Phone and TV')+(hub.panel||hub.channelKeys?item('sony','screen','Sony picture controls','Connected automatically'):''))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
- group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.20</small>');
+ group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.21</small>');
 }
 function refreshSheet(){
  if(sheet==='away'&&$('standbyOptions'))renderStandbyOptions();
@@ -57,7 +57,7 @@ function refreshSheet(){
  if(!$('frame'))return;
  const live=hub.preview==='live',wait=hub.preview==='waiting';
  $('frame').hidden=!live;$('liveButtons').hidden=!live;$('begin').hidden=live||wait;
- $('liveState').textContent=live?(hub.blank?'The picture is dark. Protected videos may appear black.':hub.pictureOff?'Live · TV picture off':'Live · Your TV is sharing its screen'):wait?'Approve screen sharing on the TV using its remote.':'Only start when everyone watching agrees. Android asks for permission each time. Protected video may appear black.';
+ $('liveState').textContent=live?(hub.blank?'The picture is dark. Protected videos may appear black.':hub.pictureOff?'Live · TV picture off':'Live · Your TV is sharing its screen'):wait?'Waiting for Android on the TV':'Only start when everyone watching agrees. Android asks for permission each time. Protected video may appear black.';
  $('panelOff').hidden=!hub.panel;previewState(live,wait)
 }
 window.picture=bytes=>{if(hub.connected&&$('frame'))$('frame').src='data:image/jpeg;base64,'+bytes};
@@ -70,19 +70,25 @@ function family(){
  '<input type="password" inputmode="numeric" maxlength="4" id="newPin" autocomplete="off" placeholder="'+(hub.hasPin?'New PIN · optional':'Create a four-digit PIN')+'">'+
  `<label>Daily limit in minutes · 0 turns it off<input id="limit" type="number" min="0" max="1440" value="${hub.daily_limit}"></label>`+
  (!hub.usage?button('permission-usage','Enable usage access for limits','quiet'):'')+
- '<div class="card">'+check('adult','CineJoy 18+ warning',hub.adult_guard)+'</div><h3>Locked apps</h3><small>Entering the PIN on TV unlocks an app for 30 minutes. Open Parental guide on the remote for the current title.</small>'+
+ '<h3>Locked apps</h3><small>Entering the PIN on TV unlocks an app for 30 minutes. Open Parental guide on the remote for the current title.</small>'+
  (!cursorAllowed()?button('permission-guard','Enable BRAVIA Link in Accessibility','quiet'):'')+
  '<div class="card" id="locks">'+list.map((a,i)=>check('lock'+i,a.name,hub.locks.includes(a.pkg))).join('')+'</div>'+button('saveFamily','Save family controls','main'));
  $('locks')._apps=list
 }
+let galleryRevision=0;
 function wallpapers(){
- $('walls').innerHTML='<h1>Wallpapers</h1><div class="wallHero"><small>LIVE WALLPAPERS</small><h2>'+ (hub.wp_on&&hub.wp_rot?'Every '+hub.wp_rot+' min':'Photo collection')+'</h2>'+button('editor','Add a photo','main','plus')+'</div><h3>Saved · '+hub.images.length+'</h3>'+
+ const revision=++galleryRevision;
+ $('walls').innerHTML='<h1>Wallpapers</h1><div class="wallHero"><small>TV HOME SCREEN</small><h2>Choose a photo</h2>'+button('editor','Add a photo','main','plus')+'</div>'+button('folder','Import from TV or USB','quiet')+'<h3>Saved on TV · '+hub.images.length+'</h3>'+
+ (hub.images.length?'<small>Tap a photo to edit or apply it.</small>':'<small>Your saved photos will appear here.</small>')+
  '<div id="photos" class="grid2">'+hub.images.map((_,i)=>`<div><button data-action="photo-${i}" class="photo" aria-label="Wallpaper ${i+1}"><img id="thumb${i}" class="thumb" alt=""></button><button class="deleteCorner" aria-label="Delete wallpaper" data-action="removePhoto-${i}">×</button></div>`).join('')+'</div>'+
- '<div class="card">'+check('enabled','Live wallpapers',hub.wp_on)+check('shuffle','Shuffle photos',hub.wp_shuf)+'</div>'+
- `<label>Change every · minutes (0 for manual)<input id="rotation" type="number" value="${hub.wp_rot}" min="0" max="1440"></label><label>Dim wallpaper · <output id="dimming">${hub.wp_dim}%</output><input id="dim" type="range" min="0" max="75" value="${hub.wp_dim}"></label>`+
- '<div class="grid2">'+button('nextPhoto','Next photo')+button('savePhoto','Save settings')+'</div>'+button('folder','Import from TV or USB','quiet');
+ (hub.images.length?`<label>Dim wallpaper · <output id="dimming">${hub.wp_dim}%</output><input id="dim" type="range" min="0" max="75" value="${hub.wp_dim}"></label>`+
+ button('savePhoto','Save dimming'):'');
+ if(!hub.images.length)return;
  $('dim').oninput=e=>$('dimming').textContent=e.target.value+'%';
- hub.images.forEach((name,i)=>req('thumb',{arg:name,ref:String(i)}))
+ hub.images.forEach((name,i)=>{
+  $('thumb'+i).dataset.name=name;
+  req('thumb',{arg:name,ref:revision+':'+i});
+ })
 }
 function features(id,el){
  const [kind,val]=id.split('-'),i=+val;
@@ -98,8 +104,12 @@ function features(id,el){
   [ordered[i],ordered[j]]=[ordered[j],ordered[i]];save('order',ordered.map(x=>x.pkg));return listApps()
  }
  if(kind==='permission'||['permissions','startSetup','phoneDetails','phoneNotices','tvDetails','runtimeTV','tvDeveloper'].includes(id))return manageAccess(id);
- if(kind==='removePhoto'){pictureName=hub.images[i];if(pictureName)return features('deletePhoto',el);return} if(kind==='photo'){
-  pictureName=hub.images[i];const src=$('thumb'+i).getAttribute('src');
+ if(kind==='removePhoto'||kind==='photo'){
+  const tile=$('thumb'+i);
+  if(!tile||!hub.connected||tile.dataset.name!==hub.images[i])return toast('The gallery changed. Choose the photo again.');
+  pictureName=tile.dataset.name;
+  if(kind==='removePhoto')return features('deletePhoto',el);
+  const src=tile.getAttribute('src');
   return show(id,'Saved wallpaper',(src?'<img class="thumb" src="'+src+'" alt="Saved wallpaper">':'')+button('editSaved','Edit & apply','main')+button('applyPhoto','Use original on TV')+button('deletePhoto','Remove wallpaper','danger'))
  }
  if(kind==='timerSet'){
@@ -180,7 +190,7 @@ function features(id,el){
  let newPin=$('newPin').value,pin=$('pin')?.value||'';
  if((hub.hasPin&&!/^\d{4}$/.test(pin))||((newPin||!hub.hasPin)&&!/^\d{4}$/.test(newPin)))return toast('Use a four-digit PIN.');
  if(!$('limit').value||!$('limit').checkValidity())return toast('Enter 0 to 1440 minutes');
- return req('family',{newPin,pin,locks,adult:$('adult').checked,limit:+$('limit').value})}
+ return req('family',{newPin,pin,locks,limit:+$('limit').value})}
  case 'wallpaper':hide();return page('walls');
  case 'editSaved':return editor(pictureName);
  case 'sceneLookup':if(!$('guideQuery').value.trim())return toast('Enter a title first');return R.findScenes($('guideQuery').value);
@@ -190,11 +200,12 @@ function features(id,el){
  case 'chooseFile':return R.sendFile();
  case 'stopTransfer':return R.cancelTransfer();
  case 'editor':return editor();
- case 'savePhoto':if(!$('rotation').value||!$('rotation').checkValidity())return toast('Enter 0 to 1440 minutes');return req('wallpaper',{action:'save',dim:+$('dim').value,rotation:+$('rotation').value,shuffle:$('shuffle').checked,on:$('enabled').checked});
- case 'nextPhoto':return req('wallpaper',{action:'next'});
- case 'applyPhoto':return req('wallpaper',{action:'pick',arg:pictureName});
+ case 'savePhoto':return req('wallpaper',{action:'save',dim:+$('dim').value,rotation:0,shuffle:false,on:hub.wp_on});
+ case 'applyPhoto':case 'confirmDelete':
+  if(!hub.connected||!pictureName||!hub.images.includes(pictureName))return toast('Choose a saved photo again.');
+  el.disabled=true;
+  return req('wallpaper',{action:id==='applyPhoto'?'pick':'remove',arg:pictureName});
  case 'deletePhoto':return show(id,'Remove this wallpaper?', '<p>This removes the saved copy on the TV. The original photo stays on your phone.</p>'+button('confirmDelete','Remove','danger')+button('close','Cancel'));
- case 'confirmDelete':return req('wallpaper',{action:'remove',arg:pictureName});
  case 'folder':show(id,'Import from TV or USB','<p>Add up to 24 photos from a shared folder on your TV or a connected USB drive.</p>'+(!hub.photos?button('permission-photos','Allow TV photos','quiet'):'')+'<label>Choose a folder<select id="presets"><option value="">Saved folder</option>'+(hub.folders||['Pictures/TVWallpapers','Pictures','DCIM','Download'].map(label=>({label,path:'/storage/emulated/0/'+label}))).map(item=>'<option value="'+esc(item.path)+'">'+esc(item.label)+'</option>').join('')+'</select></label><label>Folder on TV<input id="path" value="'+esc(hub.folder)+'"></label>'+button('import','Import photos','main'));$('presets').onchange=e=>$('path').value=e.target.value||hub.folder;return;
  case 'import':el.disabled=true;el.textContent='Importing…';return req('wallpaper',{action:'import',arg:$('path').value.trim()});
  case 'preview':return openPreview();
@@ -245,6 +256,8 @@ window.response=r=>{
     return
  }
  if(r.error){
+  if(pendingOK){pendingOK=null;refreshSheet()}
+  document.querySelectorAll('[data-action=confirmDelete],[data-action=applyPhoto]').forEach(b=>b.disabled=false);
   if(sheet==='away'){if($('standbyOptions'))$('standbyOptions')._html=null;renderStandbyOptions()}
   if(sheet==='deepOff'){deepUntil=0;hide()}
   if($('apply'))$('apply').disabled=false;
@@ -252,8 +265,13 @@ window.response=r=>{
   return toast(r.error)
  }
  if(r.op==='icons'){Object.assign(iconCache,r.icons);if(screen==='apps')listApps();return}
- if(r.op==='thumb'){const t=$('thumb'+Number(r.ref));if(t&&r.thumb)t.src='data:image/jpeg;base64,'+r.thumb;return}
- if(r.op==='preview'){hub.preview=r.preview;refreshSheet();return}
+ if(r.op==='thumb'){
+  const [revision,index]=String(r.ref).split(':');
+  const t=$('thumb'+Number(index));
+  if(+revision===galleryRevision&&t&&t.dataset.name===hub.images?.[index]&&r.thumb)t.src='data:image/jpeg;base64,'+r.thumb;
+  return
+ }
+ if(r.op==='preview'){previewReply(r);return}
  if(r.op==='settings'||r.op==='sony')return;
  if(r.op==='timer')return toast('Sleep timer updated');
  if(['family','upload','wallpaper'].includes(r.op)){
@@ -304,12 +322,17 @@ $('reset').onclick=()=>{angle=0;$('light').value=100;$('zoom').value=1;$('blur')
 $('fill').onclick=()=>mode(false);$('fit').onclick=()=>mode(true);
 $('rotate').onclick=()=>{angle=(angle+1)%4;mode(fit);};
 $('light').oninput=$('zoom').oninput=$('blur').oninput=repaint;
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pan={x:e.clientX,y:e.clientY};};
-canvas.onpointermove=e=>{
- if(!pan)return;const k=1920/canvas.clientWidth;x+=(e.clientX-pan.x)*k;y+=(e.clientY-pan.y)*k;
- pan={x:e.clientX,y:e.clientY};repaint();
+canvas.onpointerdown=e=>{
+ if(!photo||pan||!e.isPrimary||e.button!==0)return;
+ canvas.setPointerCapture(e.pointerId);pan={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
 };
-canvas.onlostpointercapture=()=>pan=null;
+canvas.onpointermove=e=>{
+ if(!pan||pan.id!==e.pointerId||!canvas.clientWidth)return;
+ if(!pan.moved&&Math.hypot(e.clientX-pan.x,e.clientY-pan.y)<6)return;
+ const k=1920/canvas.clientWidth;x+=(e.clientX-pan.x)*k;y+=(e.clientY-pan.y)*k;
+ pan.moved=true;pan.x=e.clientX;pan.y=e.clientY;repaint();
+};
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(pan?.id===e.pointerId)pan=null};
 $('apply').onclick=()=>{
  if(!photo||!hub.connected)return message('Select a photo and connect to the TV');
  paint();message('Sending wallpaper…');$('apply').disabled=true;

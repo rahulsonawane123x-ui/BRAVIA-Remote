@@ -10,7 +10,7 @@ import org.json.*;
 
 final class Phone {
     static synchronized JSONObject state(Context c,String key) throws Exception {
-        JSONObject o=new JSONObject().put("preview",Preview.status(key)).put("audio",Preview.audioReady(key));
+        JSONObject o=Preview.describe(new JSONObject(),key).put("audio",Preview.audioReady(key));
         o.put("guard",CursorGuardService.running!=null).put("overlay",android.provider.Settings.canDrawOverlays(c));
         SonyControl.refresh(c);
         o.put("sony",SonyControl.status()).put("channelKeys",SonyControl.supportsKeys());
