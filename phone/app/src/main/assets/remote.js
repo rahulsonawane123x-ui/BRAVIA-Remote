@@ -59,13 +59,17 @@ window.goBack=()=>{
 };
 const pages=[['remote','Remote','brand'],['apps','Apps','apps'],['activity','Activity','activity'],['settings','Settings','settings']];
 $('nav').innerHTML=pages.map(([id,t,i])=>button(id,t,id==='remote'?'selected':'',i)).join('');
+document.querySelector('#nav').style.setProperty('--dock-index','0');
 $('quick').innerHTML=[[4,'Back','back'],[3,'Home','home'],[178,'Input','input'],[164,'Mute','muted']].map(v=>keyBtn(...v)).join('')+button('message','Message','','keyboard')+keyBtn(219,'Assistant','mic');
 $('tools').innerHTML=button('type','Type','','keyboard')+button('numbers','Numbers','','dial')+button('more','More','','more');
 function page(id){
  if(id!==screen)modeOff();
  screen=id;$('scroll').scrollTop=0;
  for(const n of ['remote','apps','walls','activity','settings'])$(n).hidden=n!==id;
- for(const [n] of pages)document.querySelector('#nav [data-action="'+n+'"]').classList.toggle('selected',n===id||(id==='walls'&&n==='remote'));
+ const dockId=id==='walls'?'remote':id;
+ for(const [n] of pages)document.querySelector('#nav [data-action="'+n+'"]').classList.toggle('selected',n===dockId);
+ const dockIndex=Math.max(0,pages.findIndex(([n])=>n===dockId));
+ document.querySelector('#nav').style.setProperty('--dock-index',String(dockIndex));
  const pane=$(id);pane.classList.remove('entering');void pane.offsetWidth;pane.classList.add('entering');
  if(id==='activity'&&hub.connected)req('state');
  refreshPage();
