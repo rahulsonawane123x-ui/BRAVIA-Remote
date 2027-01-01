@@ -91,9 +91,24 @@ final class WallpaperManagerUtil {
             File dst = new File(outputDir(ctx), safe);
             boolean ok = saveFitted16x9(tmp, dst);
             tmp.delete();
+            if(ok){
+                for(File existing:savedWallpapers(ctx)){
+                    if(existing.equals(dst)||existing.length()!=dst.length())continue;
+                    if(sameBytes(existing,dst)){dst.delete();return existing;}
+                }
+            }
             return ok ? dst : null;
         } catch (Throwable t) {
             return null;
+        }
+    }
+
+    private static boolean sameBytes(File first,File second) throws java.io.IOException {
+        try(InputStream a=new java.io.BufferedInputStream(new java.io.FileInputStream(first));
+            InputStream b=new java.io.BufferedInputStream(new java.io.FileInputStream(second))){
+            int x,y;
+            do{x=a.read();y=b.read();if(x!=y)return false;}while(x!=-1);
+            return true;
         }
     }
 

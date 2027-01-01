@@ -156,6 +156,16 @@ public final class MainActivity extends Activity {
                 catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(MainActivity.this,"No browser available for Google Search",0).show();}
             });
         }
+        @JavascriptInterface public void searchWallpapers(String query){
+            String text=query==null?"":query.trim();
+            if(text.isEmpty()||text.length()>120)return;
+            android.net.Uri uri=android.net.Uri.parse("https://www.google.com/search").buildUpon()
+                .appendQueryParameter("tbm","isch").appendQueryParameter("q",text+" wallpaper").build();
+            ui(()->{
+                try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));}
+                catch(android.content.ActivityNotFoundException e){notifyUser("No browser available for Google Search");}
+            });
+        }
         private void ui(Runnable r){runOnUiThread(()->{if(web!=null)r.run();});}
         @JavascriptInterface public void request(String data){ui(()->link.request(data,""));}
         @JavascriptInterface public void upload(String base64){ui(()->link.request("{\"op\":\"upload\"}",base64));}

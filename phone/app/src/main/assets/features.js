@@ -47,7 +47,7 @@ function activity(){
 function settings(){
  setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('installer','tv','Install or update receiver',hub.linkVersion?'BRAVIA Link '+hub.linkVersion:'From this phone')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic · Wi-Fi and mobile data':'Use home Wi-Fi to enable')+item('permissions','check','Permissions','Phone and TV')+(hub.panel||hub.channelKeys?item('sony','screen','Sony picture controls','Connected automatically'):''))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
- group('This phone',item('feel','haptic','Appearance & controls',pref('dark',true)?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.23</small>');
+ group('This phone',item('feel','haptic','Appearance & controls',pref('dark',true)?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.24</small>');
 }
 function refreshSheet(){
  if(sheet==='away'&&$('standbyOptions'))renderStandbyOptions();
@@ -78,7 +78,7 @@ function family(){
 let galleryRevision=0;
 function wallpapers(){
  const revision=++galleryRevision;
- $('walls').innerHTML='<h1>Wallpapers</h1><div class="wallHero"><small>TV HOME SCREEN</small><h2>Choose a photo</h2>'+button('editor','Add a photo','main','plus')+'</div>'+button('folder','Import from TV or USB','quiet')+'<h3>Saved on TV · '+hub.images.length+'</h3>'+
+ $('walls').innerHTML='<div class="wallHeading"><div><small>MAKE IT YOURS</small><h1>Wallpapers</h1></div><span class="wallCount">'+hub.images.length+' saved</span></div><div class="wallHero"><small>YOUR SCREEN, YOUR STYLE</small><h2>Give your TV a new view</h2><p>Choose a photo, make it yours and see it on your TV.</p>'+button('editor','Choose a photo','main','plus')+'</div><div class="wallActions">'+button('searchWallpaper','Find wallpapers','', 'search')+button('folder','Import from TV or USB','','photo')+'</div><div class="wallSection"><h3>Your collection</h3><small>'+hub.images.length+' saved on your TV</small></div>'+
  (hub.images.length?'<small>Tap a photo to edit or apply it.</small>':'<small>Your saved photos will appear here.</small>')+
  '<div id="photos" class="grid2">'+hub.images.map((_,i)=>`<div><button data-action="photo-${i}" class="photo" aria-label="Wallpaper ${i+1}"><img id="thumb${i}" class="thumb" alt=""></button><button class="deleteCorner" aria-label="Delete wallpaper" data-action="removePhoto-${i}">×</button></div>`).join('')+'</div>'+
  (hub.images.length?`<label>Dim wallpaper · <output id="dimming">${hub.wp_dim}%</output><input id="dim" type="range" min="0" max="75" value="${hub.wp_dim}"></label>`+
@@ -226,6 +226,13 @@ function features(id,el){
  case 'chooseFile':return R.sendFile();
  case 'stopTransfer':return R.cancelTransfer();
  case 'editor':return editor();
+ case 'searchWallpaper':
+  show(id,'Find wallpapers','<p>Search Google Images in your browser. Download an image you have permission to use, then return here and choose it from your phone.</p><label for="wallQuery">What are you looking for?</label><input id="wallQuery" type="search" maxlength="120" placeholder="Nature, abstract, space…">'+button('openWallpaperSearch','Search Google Images','main wide')+button('editor','Choose a downloaded image','wide'));
+  return;
+ case 'openWallpaperSearch':{
+  const query=$('wallQuery').value.trim();if(!query)return toast('Enter a search first.');
+  return R.searchWallpapers(query)
+ }
  case 'savePhoto':return req('wallpaper',{action:'save',dim:+$('dim').value,rotation:0,shuffle:false,on:hub.wp_on});
  case 'applyPhoto':case 'confirmDelete':
   if(!hub.connected||!pictureName||!hub.images.includes(pictureName))return toast('Choose a saved photo again.');
@@ -315,7 +322,7 @@ function editor(savedName){
  const message=toast;
 
 const canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false});
-let photo=null,angle=0,x=0,y=0,fit=false,pan,drawId;
+let photo=null,angle=0,x=0,y=0,fit=false,pan,drawId,changed=false;
 function paint(){
  ctx.fillStyle='#101b29';ctx.fillRect(0,0,1920,1080);
  if(!photo){ctx.fillStyle='#b7cadf';ctx.font='68px system-ui';ctx.textAlign='center';ctx.fillText('16 : 9',960,560);return;}
@@ -340,16 +347,16 @@ async function loadPhoto(file){
   if(!$('canvas')||$('canvas')!==canvas){next.close();return}if(photo)photo.close();photo=next;$('reset').onclick();$('apply').disabled=false;
  }catch(err){message('Choose a supported photo');}
 }
-$('photo').onchange=e=>{loadPhoto(e.target.files[0]);e.target.value=''};
+$('photo').onchange=e=>{if(e.target.files[0]){changed=true;loadPhoto(e.target.files[0])}e.target.value=''};
 window.wallImage=(id,base64)=>{
  if(id!==current||$('canvas')!==canvas)return;
  const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));loadPhoto(new Blob([bytes],{type:'image/jpeg'}))
 };
 if(savedName)R.original(savedName,current);
 $('reset').onclick=()=>{angle=0;$('light').value=100;$('zoom').value=1;$('blur').value=30;mode(false);};
-$('fill').onclick=()=>mode(false);$('fit').onclick=()=>mode(true);
-$('rotate').onclick=()=>{angle=(angle+1)%4;mode(fit);};
-$('light').oninput=$('zoom').oninput=$('blur').oninput=repaint;
+$('fill').onclick=()=>{changed=true;mode(false)};$('fit').onclick=()=>{changed=true;mode(true)};
+$('rotate').onclick=()=>{changed=true;angle=(angle+1)%4;mode(fit);};
+$('light').oninput=$('zoom').oninput=$('blur').oninput=()=>{changed=true;repaint()};
 canvas.onpointerdown=e=>{
  if(!photo||pan||!e.isPrimary||e.button!==0)return;
  canvas.setPointerCapture(e.pointerId);pan={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
@@ -358,11 +365,15 @@ canvas.onpointermove=e=>{
  if(!pan||pan.id!==e.pointerId||!canvas.clientWidth)return;
  if(!pan.moved&&Math.hypot(e.clientX-pan.x,e.clientY-pan.y)<6)return;
  const k=1920/canvas.clientWidth;x+=(e.clientX-pan.x)*k;y+=(e.clientY-pan.y)*k;
- pan.moved=true;pan.x=e.clientX;pan.y=e.clientY;repaint();
+ changed=true;pan.moved=true;pan.x=e.clientX;pan.y=e.clientY;repaint();
 };
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(pan?.id===e.pointerId)pan=null};
 $('apply').onclick=()=>{
  if(!photo||!hub.connected)return message('Select a photo and connect to the TV');
+ if(savedName&&!changed){
+  if(!hub.images.includes(savedName))return message('Choose a saved photo again.');
+  $('apply').disabled=true;return req('wallpaper',{action:'pick',arg:savedName});
+ }
  paint();message('Sending wallpaper…');$('apply').disabled=true;
  R.upload(canvas.toDataURL('image/jpeg',.92).split(',')[1]);
 };
