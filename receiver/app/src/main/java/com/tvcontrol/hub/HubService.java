@@ -196,8 +196,8 @@ public class HubService extends Service {
         dismissMessage.run();main.removeCallbacks(dismissMessage);
         android.widget.TextView label=new android.widget.TextView(this);
         label.setText(text);label.setTextColor(android.graphics.Color.WHITE);
-        label.setTextSize(24);label.setGravity(Gravity.CENTER);
-        label.setMaxLines(8);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        label.setGravity(Gravity.CENTER);
+        label.setAutoSizeTextTypeUniformWithConfiguration(18,240,2,android.util.TypedValue.COMPLEX_UNIT_SP);
         int pad=(int)(24*getResources().getDisplayMetrics().density);
         label.setPadding(pad,pad,pad,pad);
         GradientDrawable background=new GradientDrawable();
@@ -205,12 +205,11 @@ public class HubService extends Service {
         background.setCornerRadius(16*getResources().getDisplayMetrics().density);
         label.setBackground(background);
         WindowManager.LayoutParams params=new WindowManager.LayoutParams(
-            Math.min(screenW-pad*2,(int)(720*getResources().getDisplayMetrics().density)),
-            WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            Math.max(1,screenW-pad*2),
+            Math.max(1,(int)(screenH*.75f)),WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT);
-        params.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;
-        params.y=pad;
+        params.gravity=Gravity.CENTER;
         try{wm.addView(label,params);messageView=label;main.postDelayed(dismissMessage,15000);return true;}
         catch(RuntimeException failure){return false;}
     }

@@ -10,8 +10,8 @@ android {
         applicationId 'com.tvcontrol.hub'
         minSdk 26
         targetSdk 34
-        versionCode 28
-        versionName '3.22'
+        versionCode 29
+        versionName '3.23'
     }
 
     buildTypes {

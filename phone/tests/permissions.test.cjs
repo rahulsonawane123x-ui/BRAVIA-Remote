@@ -10,7 +10,7 @@ function harness(){
     const c={
         window:{},hub:{connected:true,recordAudio:false,tvAlertRuntime:true,tvAlerts:true,photos:true,
             overlay:true,access:true,guard:false,usage:true,installUpdates:true,screenWake:false,
-            linkInstalledAt:10,linkVersion:'3.22'},
+            linkInstalledAt:10,linkVersion:'3.23'},
         tv:{phase:'search',saved:false},sheet:'',
         button:(id,label)=>id+' '+label,item:(id,_icon,title,desc)=>id+' '+title+' '+desc,
         group:(label,html)=>label+' '+html,show:(id,_title,html)=>{c.sheet=id;c.html=html},
