@@ -322,7 +322,7 @@ function editor(savedName){
  const message=toast;
 
 const canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false});
-let photo=null,angle=0,x=0,y=0,fit=false,pan,drawId,changed=false;
+let photo=null,angle=0,x=0,y=0,fit=false,pan,drawId,changed=false,replaced=false;
 function paint(){
  ctx.fillStyle='#101b29';ctx.fillRect(0,0,1920,1080);
  if(!photo){ctx.fillStyle='#b7cadf';ctx.font='68px system-ui';ctx.textAlign='center';ctx.fillText('16 : 9',960,560);return;}
@@ -347,7 +347,7 @@ async function loadPhoto(file){
   if(!$('canvas')||$('canvas')!==canvas){next.close();return}if(photo)photo.close();photo=next;$('reset').onclick();$('apply').disabled=false;
  }catch(err){message('Choose a supported photo');}
 }
-$('photo').onchange=e=>{if(e.target.files[0]){changed=true;loadPhoto(e.target.files[0])}e.target.value=''};
+$('photo').onchange=e=>{if(e.target.files[0]){changed=true;replaced=true;loadPhoto(e.target.files[0])}e.target.value=''};
 window.wallImage=(id,base64)=>{
  if(id!==current||$('canvas')!==canvas)return;
  const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));loadPhoto(new Blob([bytes],{type:'image/jpeg'}))
@@ -370,7 +370,7 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(pan?.id===e.pointerId)pan=null};
 $('apply').onclick=()=>{
  if(!photo||!hub.connected)return message('Select a photo and connect to the TV');
- if(savedName&&!changed){
+ if(savedName&&!replaced&&angle===0&&!fit&&x===0&&y===0&&+$('zoom').value===1&&+$('light').value===100){
   if(!hub.images.includes(savedName))return message('Choose a saved photo again.');
   $('apply').disabled=true;return req('wallpaper',{action:'pick',arg:savedName});
  }
