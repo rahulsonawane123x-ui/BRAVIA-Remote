@@ -66,6 +66,16 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
+        android.view.Display display=getWindowManager().getDefaultDisplay();
+        android.view.Display.Mode current=display.getMode(),best=current;
+        for(android.view.Display.Mode candidate:display.getSupportedModes()){
+            if(candidate.getPhysicalWidth()==current.getPhysicalWidth()&&candidate.getPhysicalHeight()==current.getPhysicalHeight()
+                &&candidate.getRefreshRate()>best.getRefreshRate())best=candidate;
+        }
+        android.view.WindowManager.LayoutParams attrs=getWindow().getAttributes();
+        attrs.preferredDisplayModeId=best.getModeId();
+        attrs.preferredRefreshRate=best.getRefreshRate();
+        getWindow().setAttributes(attrs);
         installer=new ReceiverInstaller(this);link=new Link(this);tv=new TvRemote(this);tilt=new Tilt(this,tv);
         web=new WebView(this);
         web.setBackgroundColor(0xfffafafa);web.setOverScrollMode(View.OVER_SCROLL_NEVER);

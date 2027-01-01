@@ -185,6 +185,36 @@ public class HubService extends Service {
             WallpaperManagerUtil.pushToLauncher(this,null,false);
     }
 
+    private View messageView;
+    private final Runnable dismissMessage=()->{
+        if(messageView!=null){
+            try{wm.removeView(messageView);}catch(RuntimeException ignored){}
+            messageView=null;
+        }
+    };
+    private boolean showMessage(String text){
+        dismissMessage.run();main.removeCallbacks(dismissMessage);
+        android.widget.TextView label=new android.widget.TextView(this);
+        label.setText(text);label.setTextColor(android.graphics.Color.WHITE);
+        label.setTextSize(24);label.setGravity(Gravity.CENTER);
+        label.setMaxLines(8);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        int pad=(int)(24*getResources().getDisplayMetrics().density);
+        label.setPadding(pad,pad,pad,pad);
+        GradientDrawable background=new GradientDrawable();
+        background.setColor(0xF21B1B20);
+        background.setCornerRadius(16*getResources().getDisplayMetrics().density);
+        label.setBackground(background);
+        WindowManager.LayoutParams params=new WindowManager.LayoutParams(
+            Math.min(screenW-pad*2,(int)(720*getResources().getDisplayMetrics().density)),
+            WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT);
+        params.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;
+        params.y=pad;
+        try{wm.addView(label,params);messageView=label;main.postDelayed(dismissMessage,15000);return true;}
+        catch(RuntimeException failure){return false;}
+    }
+
     // --- Cursor overlay ---
     private boolean framePending;
     private long burstStart,lastMotion,updates,draws;
@@ -579,6 +609,15 @@ public class HubService extends Service {
         JSONObject out=new JSONObject().put("ok",true);
         String action=q.optString("action"),arg=q.optString("arg");
         switch(op){
+            case "message":
+                if(Preview.blockControl())return out.put("error","Finish approval on the TV first.");
+                if(arg.trim().isEmpty()||arg.length()>500)return out.put("error","Enter a message of up to 500 characters.");
+                if(!Settings.canDrawOverlays(this))return out.put("error","Allow display over other apps for BRAVIA Link in TV permissions.");
+                if(!getSystemService(android.os.PowerManager.class).isInteractive())return out.put("error","Turn on the TV before showing a message.");
+                java.util.concurrent.FutureTask<Boolean> show=new java.util.concurrent.FutureTask<>(()->showMessage(arg.trim()));
+                main.post(show);
+                if(!show.get(3,java.util.concurrent.TimeUnit.SECONDS))return out.put("error","The TV could not display the message.");
+                break;
             case "state":case "link":return state(key,q.optBoolean("stats"));
             case "unlink":
                 standby.set(key,false);
@@ -796,6 +835,7 @@ public class HubService extends Service {
         unregisterReceiver(screenEvents);
         standby.close();
         Preview.cancel(this);
+        main.post(dismissMessage);
         main.removeCallbacks(timerTick);
         hideCursor();
         try { if (listener != null) listener.close(); } catch (Throwable error) { android.util.Log.w("TVHub","Operation failed",error); }

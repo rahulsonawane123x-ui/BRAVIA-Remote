@@ -47,7 +47,7 @@ function activity(){
 function settings(){
  setHTML('groups',group('Your TV',item('device','tv',pref('nickname','')||tv.name,hub.connected?'BRAVIA Link connected':ready()?'Google TV connected':'Reconnecting…')+item('installer','tv','Install or update receiver',hub.linkVersion?'BRAVIA Link '+hub.linkVersion:'From this phone')+item('files','plus','Send file to TV','Downloads / BRAVIA')+item('away','tv','Control from anywhere',tv.viaHome&&ready()?'Connected remotely':tv.away?'Automatic · Wi-Fi and mobile data':'Use home Wi-Fi to enable')+item('permissions','check','Permissions','Phone and TV')+(hub.panel||hub.channelKeys?item('sony','screen','Sony picture controls','Connected automatically'):''))+
  group('Home & family',item('wallpaper','photo','Wallpapers',hub.connected?hub.images.length+' saved on TV':'')+item('family','lock','Family controls','PIN, app locks and daily limit')+item('timer','timer','Sleep timer',when(remaining()))+item('preview','screen','Live preview'))+
- group('This phone',item('feel','haptic','Appearance & controls',pref('dark')?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.21</small>');
+ group('This phone',item('feel','haptic','Appearance & controls',pref('dark',true)?'Dark':'Light')+item('alerts','bell','Notifications')+item('help','help','Connection help'))+'<small class="inset">BRAVIA Remote · 3.22</small>');
 }
 function refreshSheet(){
  if(sheet==='away'&&$('standbyOptions'))renderStandbyOptions();
@@ -177,7 +177,7 @@ function features(id,el){
  case 'forgetNow':if(hub.connected)req('unlink');else R.forget();return;
  case 'timer':return show(id,'Sleep timer','<p>'+(remaining()?'Time left · '+when(remaining())+'. ':'')+(hub.connected?'Your TV runs the timer even after you leave.':'Keep this phone on Wi-Fi. Android may delay the timer.')+'</p><div class="grid3">'+[15,30,45,60,90,120].map(m=>button('timerSet-'+m,m+' min')).join('')+'</div>'+button('timerSet-0','Cancel timer','quiet')+button('turnOff','Turn TV off now','danger'));
  case 'feel':
- show(id,'Appearance & controls','<div class="card">'+check('dark','Dark mode',pref('dark'))+check('vibration','Button vibration',pref('vibration',true))+'</div><label>Pointer speed<input type="range" id="speed" min=".35" max="2.5" step=".05" value="'+pref('speed',1)+'"></label><small>Applies to the touchpad and gyroscope.</small>');
+ show(id,'Appearance & controls','<div class="card">'+check('dark','Dark mode',pref('dark',true))+check('vibration','Button vibration',pref('vibration',true))+'</div><label>Pointer speed<input type="range" id="speed" min=".35" max="2.5" step=".05" value="'+pref('speed',1)+'"></label><small>Applies to the touchpad and gyroscope.</small>');
  $('dark').onchange=e=>{save('dark',e.target.checked);theme(e.target.checked);settings()};
  $('vibration').onchange=e=>save('vibration',e.target.checked);$('speed').oninput=e=>save('speed',+e.target.value);return;
  case 'alerts':return show(id,'TV notifications','<p>Alerts arrive on this phone. Background checks run about every 15 minutes on Wi-Fi and can be delayed by Android.</p><div class="card">'+notices.map((n,i)=>check(n,['TV wakes up','Locked app opens','Sleep timer ends','Daily limit reached'][i],pref('notices',[])[i])).join('')+'</div>'+button('saveAlerts','Save notifications','main')+button('testAlert','Send test notification','quiet'));
@@ -197,6 +197,16 @@ function features(id,el){
  case 'clearKey':return R.clearKey();
  case 'installer':return installerSheet();
  case 'files':return fileSheet();
+ case 'message':
+  if(!hub.connected)return toast('Connect BRAVIA Link first.');
+  show(id,'Show a message on TV','<p>Everyone watching the TV can see this message. It disappears after 15 seconds.</p><label for="tvMessage">Message</label><textarea id="tvMessage" maxlength="500" rows="5" placeholder="Type your message"></textarea><button class="main wide" data-action="sendMessage">Show on TV</button>');
+  return;
+ case 'sendMessage':{
+  const text=$('tvMessage').value.trim();
+  if(!text)return toast('Type a message first.');
+  if(!hub.connected)return toast('Connect BRAVIA Link first.');
+  el.disabled=true;return req('message',{arg:text})
+ }
  case 'chooseFile':return R.sendFile();
  case 'stopTransfer':return R.cancelTransfer();
  case 'editor':return editor();
@@ -256,6 +266,7 @@ window.response=r=>{
     return
  }
  if(r.error){
+  const messageButton=document.querySelector('[data-action=sendMessage]');if(messageButton)messageButton.disabled=false;
   if(pendingOK){pendingOK=null;refreshSheet()}
   document.querySelectorAll('[data-action=confirmDelete],[data-action=applyPhoto]').forEach(b=>b.disabled=false);
   if(sheet==='away'){if($('standbyOptions'))$('standbyOptions')._html=null;renderStandbyOptions()}
@@ -272,6 +283,7 @@ window.response=r=>{
   return
  }
  if(r.op==='preview'){previewReply(r);return}
+ if(r.op==='message'){hide();return toast('Message displayed on TV')}
  if(r.op==='settings'||r.op==='sony')return;
  if(r.op==='timer')return toast('Sleep timer updated');
  if(['family','upload','wallpaper'].includes(r.op)){

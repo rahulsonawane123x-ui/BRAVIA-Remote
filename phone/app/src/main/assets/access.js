@@ -73,7 +73,7 @@ function beginUpdateAccess(){
 function checkUpdateAccess(){
  if(!accessUpdate)return;
  if(Date.now()>accessUpdate.until){accessUpdate=null;return}
- if(!hub.connected||hub.linkVersion!=='3.21'||!hub.linkInstalledAt||
+ if(!hub.connected||hub.linkVersion!=='3.22'||!hub.linkInstalledAt||
     (accessUpdate.version===hub.linkVersion&&accessUpdate.installed===hub.linkInstalledAt))return;
  accessUpdate=null;
  if(sheet==='installer')installerStatus('','Receiver updated. You can review access in Settings → Permissions.');

@@ -19,7 +19,7 @@ document.querySelectorAll('[data-i]').forEach(el=>el.outerHTML=icon(el.dataset.i
 const pref=(key,d=false)=>{try{return JSON.parse(localStorage.getItem(key)??'null')??d}catch{return d}};
 const save=(key,v)=>localStorage.setItem(key,JSON.stringify(v));
 function theme(dark){document.documentElement.dataset.theme=dark?'dark':'light';R.theme(dark)}
-theme(pref('dark'));
+theme(pref('dark',true));
 const button=(id,title,style='',image='')=>`<button class="${style}" data-action="${id}">${image?icon(image):''}${esc(title)}</button>`;
 const keyBtn=(k,title,i='')=>`<button data-key="${k}">${i?icon(i):''}${esc(title)}</button>`;
 const item=(id,i,t,desc='')=>`<button class="item" data-action="${id}">${icon(i)}<span class="copy"><strong>${esc(t)}</strong>${desc?'<small>'+esc(desc)+'</small>':''}</span>${icon('next')}</button>`;
@@ -51,14 +51,16 @@ window.goBack=()=>{
  if(screen!=='remote'){page('remote');return true}
  return false
 };
-const pages=[['remote','Remote','brand'],['apps','Apps','apps'],['walls','Wallpapers','photo'],['activity','Activity','activity'],['settings','Settings','settings']];
+const pages=[['remote','Remote','brand'],['apps','Apps','apps'],['activity','Activity','activity'],['settings','Settings','settings']];
 $('nav').innerHTML=pages.map(([id,t,i])=>button(id,t,id==='remote'?'selected':'',i)).join('');
-$('quick').innerHTML=[[4,'Back','back'],[3,'Home','home'],[164,'Mute','muted'],[178,'Input','input']].map(v=>keyBtn(...v)).join('');
-$('tools').innerHTML=button('type','Type','','keyboard')+button('numbers','Numbers','','dial')+keyBtn(219,'Assistant','mic')+button('more','More','','more');
+$('quick').innerHTML=[[4,'Back','back'],[3,'Home','home'],[178,'Input','input'],[164,'Mute','muted']].map(v=>keyBtn(...v)).join('')+button('message','Message','','keyboard')+keyBtn(219,'Assistant','mic');
+$('tools').innerHTML=button('type','Type','','keyboard')+button('numbers','Numbers','','dial')+button('more','More','','more');
 function page(id){
  if(id!==screen)modeOff();
  screen=id;$('scroll').scrollTop=0;
- for(const [n] of pages){$(n).hidden=n!==id;document.querySelector('[data-action="'+n+'"]').classList.toggle('selected',n===id)}
+ for(const n of ['remote','apps','walls','activity','settings'])$(n).hidden=n!==id;
+ for(const [n] of pages)document.querySelector('#nav [data-action="'+n+'"]').classList.toggle('selected',n===id||(id==='walls'&&n==='remote'));
+ const pane=$(id);pane.classList.remove('entering');void pane.offsetWidth;pane.classList.add('entering');
  if(id==='activity'&&hub.connected)req('state');
  refreshPage();
 }
@@ -187,7 +189,7 @@ document.addEventListener('click',e=>{
  case 'numbers':show(id,'Numbers','<div class="grid3 numbers">'+[1,2,3,4,5,6,7,8,9].map(n=>keyBtn(7+n,n)).join('')+keyBtn(67,'⌫')+keyBtn(7,0)+keyBtn(23,'OK')+'</div><small>Closes after 5 seconds of inactivity.</small>');return dialTimer();
  case 'type':show(id,'Type on TV','<p>Select a text field on the TV first.</p><input id="text" autocomplete="off" maxlength="500" placeholder="Search or enter text">'+button('send','Send to TV','main')+'<div class="grid2">'+keyBtn(67,'Delete')+keyBtn(66,'Enter')+'</div>');$('text').focus();$('text').onkeydown=e=>{if(e.key==='Enter')document.querySelector('[data-action=send]').click()};return;
  case 'send':if($('text').value){R.type($('text').value);hide()}return;
- case 'more':return show(id,'More controls','<div class="grid3">'+[['Guide',172],['Menu',82],['Search',84],['Previous',88],['Stop',86],['Next',87],['Play',126],['Pause',127],['Info',165],['HDMI 1',243],['HDMI 2',244],['HDMI 3',245],['TV',170],['Recent',187],['Captions',175],['Settings',176],['Wake',224],['Sleep',223]].map(([t,k])=>k===223?button('turnOff',t):keyBtn(k,t)).join('')+'</div><div class="card">'+item('powerOptions','power','Power options','Standby, deep turnoff and nearby controls')+item('files','plus','Send file to TV')+item('timer','timer','Sleep timer')+item('preview','screen','Live preview')+'</div>');
+ case 'more':return show(id,'More controls','<div class="grid3">'+[['Guide',172],['Menu',82],['Search',84],['Previous',88],['Stop',86],['Next',87],['Play',126],['Pause',127],['Info',165],['HDMI 1',243],['HDMI 2',244],['HDMI 3',245],['TV',170],['Recent',187],['Captions',175],['Settings',176],['Wake',224],['Sleep',223]].map(([t,k])=>k===223?button('turnOff',t):keyBtn(k,t)).join('')+'</div><div class="card">'+item('message','type','Show a message on TV','Send text to the TV screen')+item('wallpaper','photo','Wallpapers','Choose a TV background')+item('powerOptions','power','Power options','Standby, deep turnoff and nearby controls')+item('files','plus','Send file to TV')+item('timer','timer','Sleep timer')+item('preview','screen','Live preview')+'</div>');
  case 'volume':{
  const v=tv.volume>=0?tv.volume:hub.volume;
  show(id,'Volume',(hub.connected?`<label>TV volume <output id="level">${v}%</output><input type="range" min="0" max="100" value="${v}" id="slider"></label>`:'')+'<div class="grid3">'+keyBtn(25,'Lower')+keyBtn(164,'Mute')+keyBtn(24,'Raise')+'</div>');
@@ -225,3 +227,5 @@ function touchSurface(){
  };
  surface.onlostpointercapture=surface.onpointercancel=surface.onpointerup=end;
 }
+
+window.addEventListener('load',()=>{const splash=document.getElementById('splash');if(!splash)return;requestAnimationFrame(()=>splash.classList.add('leaving'));setTimeout(()=>splash.remove(),950)});

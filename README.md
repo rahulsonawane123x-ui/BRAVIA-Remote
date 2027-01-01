@@ -2,6 +2,10 @@
 
 An independent Android phone remote for compatible Google TVs, with optional Sony controls and a background TV receiver. This project is not affiliated with Sony or Google.
 
+The remote supports compatible Google TV / Android TV devices using their pairing protocol. Sony-specific controls and BRAVIA Link features depend on the TV and receiver. Other manufacturers may use different protocols, so compatibility with every TV is not guaranteed. Android screen sharing asks for consent for each session. Remote access requires a supported reachable route, and a TV whose network is completely off cannot receive an internet wake command.
+
+The phone's private key is stored in Android Keystore. BRAVIA Link accepts commands only from approved paired identities. Keep the repository private if it contains personal configuration and never commit signing keys, certificates, relay secrets or device-specific credentials. The APK build in this repository uses the local Android debug signing key; distributors should configure their own protected release key.
+
 | Folder | Purpose |
 | --- | --- |
 | phone | Android remote, device pairing, touch, gyro and activity |

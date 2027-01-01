@@ -4,6 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline' file:; script-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'">
 <title>BRAVIA Remote</title><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="remote.css"></head>
 <body>
+<div id="splash" aria-hidden="true"><div class="splash-orbit"><span>✦</span></div><strong>BRAVIA</strong><small>YOUR SCREEN. YOUR UNIVERSE.</small></div>
 <main id="setup" hidden>
  <div class="bar"><div class="logo"><i data-i="brand"></i>BRAVIA Remote</div><button class="plain" data-action="help" aria-label="Help"><i data-i="help"></i></button></div>
  <div class="drawing"><svg viewBox="0 0 248 136" aria-hidden="true"><g stroke="currentColor" stroke-width="2"><path d="M96 118h54m-27-12v12"/><rect x="32" y="13" width="180" height="93" rx="6" fill="var(--bg-surface)"/><path d="M40 97h164" stroke="var(--border-subtle)"/><circle cx="123" cy="101" r=".6"/><g transform="translate(175 52)"><rect x="0" y="0" width="39" height="74" rx="8" fill="var(--bg-surface)"/><circle cx="19.5" cy="28" r="12" stroke="var(--border-strong)"/><circle cx="19.5" cy="28" r="6" fill="currentColor"/><path d="M10 49h6m6 0h6m-18 7h6m6 0h6M16 68h7"/></g></g><path stroke="var(--accent-brand)" stroke-width="3" d="M99 51q23-19 46 0m-38 8q15-13 30 0m-22 8q7-6 14 0m-7 8h.1" /></svg></div>
@@ -23,12 +24,12 @@
   <div class="player card bar"><span class="box sound" id="mediaIcon"><i data-i="sound"></i></span><div class="copy"><small id="source">Now playing</small><strong id="title">TV audio</strong><small id="adultWarning" hidden>18+ · Adults only</small></div><div class="transport"><button data-key="89" aria-label="Rewind"><i data-i="rewind"></i></button><button data-key="85" aria-label="Play or pause" id="play"><i data-i="play"></i></button><button data-key="90" aria-label="Fast forward"><i data-i="forward"></i></button></div></div>
   <div class="bar" id="shortcuts"><button id="camera" data-action="preview"><i data-i="screen"></i>Preview</button><button id="guidePanel" data-action="showGuide">Parental guide <span id="rating"></span></button></div>
   <div id="modes" class="grid2"><button data-action="touch" role="switch" aria-checked="false"><i data-i="hand"></i>Touchpad</button><button data-action="gyro" role="switch" aria-checked="false"><i data-i="gyro"></i>Gyro</button></div>
+  <div class="quick grid4" id="quick"></div>
   <div class="deck"><div id="padZone" hidden></div>
     <div class="rock"><button data-key="24" aria-label="Volume up"><i data-i="plus"></i></button><button id="vol" data-action="volume" aria-label="Adjust volume">VOL</button><button data-key="25" aria-label="Volume down"><i data-i="minus"></i></button></div>
     <div class="wheel"><button data-key="19" aria-label="Up" class="up"><i data-i="angle"></i></button><button data-key="20" aria-label="Down" class="down"><i data-i="chevron"></i></button><button data-key="21" aria-label="Left" class="left"><i data-i="backAngle"></i></button><button data-key="22" aria-label="Right" class="right"><i data-i="next"></i></button><button class="ok" data-key="23">OK</button></div>
     <div class="rock"><button data-key="166" aria-label="Channel up"><i data-i="angle"></i></button><button data-action="numbers">CH</button><button data-key="167" aria-label="Channel down"><i data-i="chevron"></i></button></div>
   </div>
-  <div class="quick grid4" id="quick"></div>
   <div class="tools grid4" id="tools"></div>
  </section>
  <section id="apps" hidden><div class="bar"><h1>TV apps</h1><button data-action="order" class="quiet" id="order">Edit</button></div><input id="filter" type="search" placeholder="Search apps" aria-label="Search apps"><div id="appList"></div></section>
